@@ -65,6 +65,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/admin/settings').then((m) => m.AdminSettings),
       },
       {
+        path: "api",
+        loadComponent: () => import("./pages/admin/api-keys").then((m) => m.AdminApiKeys),
+      },
+      {
         path: 'users',
         loadComponent: () => import('./pages/admin/users').then((m) => m.AdminUsers),
       },

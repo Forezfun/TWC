@@ -1,7 +1,16 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, auth, callbacks, instructions, pictograms, public, site_display
+from app.api import (
+    admin,
+    auth,
+    callbacks,
+    draft_keys,
+    instructions,
+    pictograms,
+    public,
+    site_display,
+)
 from app.config import get_settings
 
 settings = get_settings()
@@ -27,3 +36,4 @@ app.include_router(admin.router, prefix="/api")
 app.include_router(pictograms.router, prefix="/api")
 app.include_router(site_display.router, prefix="/api")
 app.include_router(instructions.router, prefix="/api")
+app.include_router(draft_keys.router, prefix="/api")

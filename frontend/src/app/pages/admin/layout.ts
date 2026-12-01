@@ -41,6 +41,7 @@ import { PictogramSemanticSearch } from '../../core/pictogram-semantic-search';
           <a routerLink="/admin/pictograms" routerLinkActive="active" ariaCurrentWhenActive="page">Пиктограммы</a>
           <a routerLink="/admin/settings" routerLinkActive="active">Настройки</a>
           <a routerLink="/admin/users" routerLinkActive="active">Сотрудники</a>
+          <a routerLink="/admin/api" routerLinkActive="active">API</a>
           <a routerLink="/" target="_blank">Открыть сайт ↗</a>
         </nav>
         @if (semantic.checked()) {
