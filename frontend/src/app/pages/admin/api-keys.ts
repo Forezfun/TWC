@@ -13,17 +13,34 @@ interface ApiKey {
 
 @Component({
   imports: [DatePipe],
+  styles: [`
+    .key-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    dialog {
+      width: min(34rem, calc(100% - 24px));
+      box-sizing: border-box;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      color: var(--text);
+      background: var(--white);
+    }
+    dialog::backdrop { background: #12232d66; }
+  `],
   template: `
     <h2>API</h2>
     <p>Ключ черновиков даёт доступ к темам и черновикам. Ключ администратора даёт полный доступ к API админки.</p>
-    <button class="btn btn--primary" type="button" [disabled]="busy()" (click)="create()">Создать ключ черновиков</button>
-    <button class="btn btn--secondary" type="button" [disabled]="busy()"
-      (click)="fullAccess.showModal()">Создать ключ администратора</button>
+    <div class="key-actions">
+      <button class="btn btn--primary" type="button" [disabled]="busy()" (click)="create()">Создать ключ черновиков</button>
+      <button class="btn btn--secondary" type="button" [disabled]="busy()"
+        (click)="fullAccess.showModal()">Создать ключ администратора</button>
+    </div>
     <dialog #fullAccess aria-labelledby="full-access-title">
       <h3 id="full-access-title">Создать ключ с полным доступом?</h3>
       <p>Ключ сможет управлять сценариями, заявками, сотрудниками и другими ключами.</p>
-      <button class="btn btn--secondary" type="button" autofocus (click)="fullAccess.close()">Отмена</button>
-      <button class="btn btn--danger" type="button" (click)="create(true); fullAccess.close()">Создать ключ</button>
+      <div class="key-actions">
+        <button class="btn btn--secondary" type="button" autofocus (click)="fullAccess.close()">Отмена</button>
+        <button class="btn btn--danger" type="button" (click)="create(true); fullAccess.close()">Создать ключ</button>
+      </div>
     </dialog>
     @if (created(); as key) {
       <div class="notice notice--ok">
@@ -52,8 +69,10 @@ interface ApiKey {
     <dialog #confirmation aria-labelledby="revoke-title" (close)="selected.set(null)">
       <h3 id="revoke-title">Отозвать ключ …{{ selected()?.hint }}?</h3>
       <p>Запросы с этим ключом перестанут работать.</p>
-      <button class="btn btn--secondary" type="button" autofocus (click)="confirmation.close()">Отмена</button>
-      <button class="btn btn--danger" type="button" (click)="revoke(); confirmation.close()">Отозвать ключ</button>
+      <div class="key-actions">
+        <button class="btn btn--secondary" type="button" autofocus (click)="confirmation.close()">Отмена</button>
+        <button class="btn btn--danger" type="button" (click)="revoke(); confirmation.close()">Отозвать ключ</button>
+      </div>
     </dialog>
   `,
 })
