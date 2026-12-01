@@ -36,6 +36,7 @@ class TopicInput(BaseModel):
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
     title_audio_url: MediaUrl | None = None
+    icon_url: MediaUrl | None = None
 
 
 class TopicOut(TopicInput):
@@ -218,6 +219,8 @@ async def update_topic(topic_id: int, payload: TopicInput, session: Session):
     row.title_key = payload.title.lower()
     row.description = payload.description
     row.title_audio_url = payload.title_audio_url
+    if "icon_url" in payload.model_fields_set:
+        row.icon_url = payload.icon_url
     return await save_topic(row, session)
 
 

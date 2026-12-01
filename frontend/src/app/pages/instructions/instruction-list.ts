@@ -6,11 +6,12 @@ import { isRoleKey } from '../../core/site-display';
 import { InstructionApi } from '../../core/instruction-api';
 import { NavState } from '../../core/nav';
 import { Chevron, Picto, pictoFor } from '../../ui/picto';
+import { PictogramThumbnail } from '../../ui/pictogram-thumbnail';
 import { ReadCard } from '../../ui/read-card';
 import { Spoken } from '../../ui/spoken';
 
 @Component({
-  imports: [RouterLink, NgOptimizedImage, Picto, Chevron, Spoken, ReadCard],
+  imports: [RouterLink, NgOptimizedImage, Picto, Chevron, Spoken, ReadCard, PictogramThumbnail],
   template: `
     <div class="page page--scroll stack">
       <h1>
@@ -56,7 +57,10 @@ import { Spoken } from '../../ui/spoken';
             <div class="sound-card">
               <a class="tile" [routerLink]="audience() ? ['/', audience(), topic.id] : ['/instructions']"
                 [queryParams]="audience() ? {} : { topic: topic.id }">
-                <span class="tile__icon"><twc-picto [key]="symbol({ kind: 'menu', title: topic.title })" /></span>
+                <span class="tile__icon">
+                  @if (topic.icon_url; as icon) { <twc-pictogram-thumbnail [url]="icon" [size]="44" /> }
+                  @else { <twc-picto [key]="symbol({ kind: 'menu', title: topic.title })" /> }
+                </span>
                 <span class="tile__label">
                   <twc-spoken [text]="topic.title" [recording]="topic.title_audio_url ?? null" systemText />
                   @if (topic.description) { <span class="tile__hint"><twc-spoken [text]="topic.description" /></span> }

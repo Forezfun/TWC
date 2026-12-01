@@ -461,15 +461,17 @@ export function createMockApi(dataFile) {
     const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
     const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
     const title_audio_url = req.body?.title_audio_url ?? null;
-    const validAudio = title_audio_url === null || (typeof title_audio_url === 'string'
-      && title_audio_url.length <= 2048 && /^(https?:\/\/|\/(?!\/))/.test(title_audio_url));
-    if (!title || title.length > 80 || description.length > 160 || !validAudio) {
-      return error(res, 422, 'Проверьте название, описание и озвучку темы.');
+    const icon_url = Object.hasOwn(req.body ?? {}, 'icon_url') ? req.body.icon_url : existing?.icon_url ?? null;
+    const validMedia = (url) => url === null || (typeof url === 'string'
+      && url.length <= 2048 && /^(https?:\/\/|\/(?!\/))/.test(url));
+    if (!title || title.length > 80 || description.length > 160
+        || !validMedia(title_audio_url) || !validMedia(icon_url)) {
+      return error(res, 422, 'Проверьте название, описание и файлы темы.');
     }
     if (store.topics.some((topic) => topic.id !== existing?.id && topic.title.toLowerCase() === title.toLowerCase())) {
       return error(res, 409, 'Тема с таким названием уже есть.');
     }
-    const fields = { title, description, title_audio_url };
+    const fields = { title, description, title_audio_url, icon_url };
     const topic = existing ? Object.assign(existing, fields) : { id: allocate(store, 'topics'), ...fields };
     if (!existing) store.topics.push(topic);
     save();

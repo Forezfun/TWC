@@ -63,6 +63,7 @@ export interface InstructionTopic {
   title: string;
   description: string;
   title_audio_url?: string | null;
+  icon_url?: string | null;
 }
 
 export interface InstructionIssue {

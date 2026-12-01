@@ -21,7 +21,7 @@ import { AudioPreview } from './audio-preview';
 
 type ScenarioMediaSlot = { scope: 'scenario'; field: 'title_audio_url' | 'description_audio_url' };
 type StepMediaSlot = { scope: 'step'; field: 'image_url' | 'audio_url' | 'title_audio_url'; choiceId?: string | null };
-type TopicMediaSlot = { scope: 'topic' };
+type TopicMediaSlot = { scope: 'topic'; field: 'title_audio_url' | 'icon_url' };
 type MediaSlot = ScenarioMediaSlot | StepMediaSlot | TopicMediaSlot;
 type MediaTarget = ScenarioMediaSlot | (TopicMediaSlot & { session: number }) | (StepMediaSlot & { stepId: string });
 type SymbolCategory = 'Все' | PictogramCategory;
@@ -47,6 +47,7 @@ export class AdminInstructions {
   protected readonly scenarioQuery = signal('');
   protected readonly topicDraft = signal<(Omit<InstructionTopic, 'id'> & { id?: number }) | null>(null);
   private topicSession = 0;
+  protected readonly choosingTopicIcon = signal(false);
   protected readonly topicItems = computed(() => this.topics.hasValue() ? this.topics.value() : []);
   protected readonly filteredTopic = computed(() => this.topicItems().find((topic) => topic.id === this.filter())?.title);
   protected readonly listed = computed(() => {
@@ -103,7 +104,7 @@ export class AdminInstructions {
   protected readonly draft = signal<InstructionInput | null>(null);
   protected readonly history = signal<{ undo: DraftSnapshot[]; redo: DraftSnapshot[] }>({ undo: [], redo: [] });
   private typing?: { field: string; at: number };
-  protected readonly pictogramLibrary = inject(PictogramApi).library(() => this.draft() !== null, () => 'selected');
+  protected readonly pictogramLibrary = inject(PictogramApi).library(() => this.draft() !== null || this.choosingTopicIcon(), () => 'selected');
   protected readonly selectedId = signal<number | undefined>(undefined);
   protected readonly stepId = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -127,6 +128,7 @@ export class AdminInstructions {
   protected editTopic(topic?: InstructionTopic): void {
     this.speech.stop();
     this.topicSession++;
+    this.choosingTopicIcon.set(false);
     this.topicDraft.set(topic ? { ...topic } : { title: '', description: '', title_audio_url: null });
   }
 
@@ -136,15 +138,16 @@ export class AdminInstructions {
 
   protected closeTopic(): void {
     this.speech.stop();
+    this.choosingTopicIcon.set(false);
     this.topicDraft.set(null);
   }
 
   protected saveTopic(): void {
     const topic = this.topicDraft();
     if (this.busy() || !topic || !topic.title.trim()) return;
-    const { id, title, description, title_audio_url } = topic;
+    const { id, title, description, title_audio_url, icon_url } = topic;
     this.busy.set(true);
-    this.api.saveTopic({ title: title.trim(), description: description.trim(), title_audio_url }, id).subscribe({
+    this.api.saveTopic({ title: title.trim(), description: description.trim(), title_audio_url, icon_url }, id).subscribe({
       next: (saved) => {
         this.topics.reload();
         if (id === undefined) {
@@ -200,13 +203,21 @@ export class AdminInstructions {
     if (target) this.applyMedia(null, target);
   }
 
-  protected selectSymbol(url: string): void {
+  protected selectSymbol(url: string, forTopic = false): void {
+    if (forTopic) {
+      this.updateTopic({ icon_url: url });
+      return;
+    }
     const choice = this.symbolChoice();
     if (choice) this.patchChoice(choice, { image_url: url });
     else this.patchStep({ image_url: url });
   }
 
-  protected uploadSymbol(event: Event): void {
+  protected uploadSymbol(event: Event, forTopic = false): void {
+    if (forTopic) {
+      this.fileSelected(event, { scope: 'topic', field: 'icon_url' });
+      return;
+    }
     this.fileSelected(event, { scope: 'step', field: 'image_url', choiceId: this.symbolChoice() });
   }
 
@@ -257,7 +268,7 @@ export class AdminInstructions {
 
   private applyMedia(url: string | null, target: MediaTarget): void {
     if (target.scope === 'topic') {
-      if (target.session === this.topicSession) this.updateTopic({ title_audio_url: url });
+      if (target.session === this.topicSession) this.updateTopic({ [target.field]: url });
       return;
     }
     const item = this.draft();

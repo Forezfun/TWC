@@ -14,6 +14,7 @@ class InstructionTopic(Base):
     title_key: Mapped[str] = mapped_column(String(160), unique=True)
     description: Mapped[str] = mapped_column(String(160))
     title_audio_url: Mapped[str | None] = mapped_column(String(2048))
+    icon_url: Mapped[str | None] = mapped_column(String(2048))
 
 
 class Instruction(Base):

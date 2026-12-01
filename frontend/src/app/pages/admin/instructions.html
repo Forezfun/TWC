@@ -14,8 +14,26 @@
       <div class="span2">
         <ng-container [ngTemplateOutlet]="audioControls" [ngTemplateOutletContext]="{
           label: 'названия темы', text: topic.title,
-          slot: { scope: 'topic' }, file: topic.title_audio_url, url: topic.title_audio_url
+          slot: { scope: 'topic', field: 'title_audio_url' }, file: topic.title_audio_url, url: topic.title_audio_url
         }" />
+      </div>
+      <div class="stack span2">
+        <strong>Пиктограмма темы</strong>
+        <div class="editor-actions">
+          @if (topic.icon_url; as icon) {
+            <twc-pictogram-thumbnail [url]="icon" [size]="36" />
+          }
+          <button class="btn btn--secondary btn--sm" type="button" [attr.aria-expanded]="choosingTopicIcon()"
+            (click)="choosingTopicIcon.set(!choosingTopicIcon())">{{ choosingTopicIcon() ? 'Закрыть подборку' : topic.icon_url ? 'Изменить пиктограмму' : 'Выбрать пиктограмму' }}</button>
+          @if (topic.icon_url) {
+            <button type="button" class="btn btn--ghost btn--sm" (click)="updateTopic({ icon_url: null })">Значок по умолчанию</button>
+          }
+        </div>
+        @if (choosingTopicIcon()) {
+          <section class="stack" aria-label="Выбор пиктограммы темы">
+            <ng-container [ngTemplateOutlet]="symbolPicker" [ngTemplateOutletContext]="{ forTopic: true }" />
+          </section>
+        }
       </div>
       <div class="editor-actions span2">
         <button class="btn btn--primary btn--sm" type="submit">{{ topic.id ? 'Сохранить тему' : 'Создать тему' }}</button>
@@ -234,43 +252,7 @@
         <aside class="symbol-library stack" aria-label="Выбор пиктограммы">
           <h3>Выбор пиктограммы</h3>
           @if (symbolChoice()) { <p>Для выбранного ответа</p> }
-          @if (pictogramLibrary.isLoading()) {
-            <p role="status">Загружаем пиктограммы…</p>
-          } @else if (pictogramLibrary.error()) {
-            <p role="alert">Не удалось загрузить пиктограммы.</p>
-            <button type="button" class="btn btn--secondary btn--sm" (click)="pictogramLibrary.reload()">Повторить</button>
-          } @else if (!activeSymbols().length) {
-            <p>Выберите пиктограммы для редактора во вкладке «Пиктограммы».</p>
-          } @else {
-            <input class="input" type="search" placeholder="Поиск пиктограмм…" aria-label="Поиск пиктограмм" maxlength="80"
-              [value]="symbolQuery()" (input)="symbolQuery.set($event.target.value)" />
-            <div class="symbol-filters" role="group" aria-label="Категории пиктограмм">
-              @for (category of categories(); track category) {
-                <button type="button" class="btn btn--ghost btn--sm" [attr.aria-pressed]="symbolCategory() === category" (click)="symbolCategory.set(category)">{{ category }}</button>
-              }
-            </div>
-            @if (visibleSymbols().length) {
-              @if (visibleSymbols().length > symbolPageSize) {
-                <twc-pictogram-pages [(page)]="symbolPage" [total]="visibleSymbols().length" [pageSize]="symbolPageSize" />
-              }
-              <div class="symbol-grid">
-                @for (symbol of pageSymbols(); track symbol.id) {
-                  <button type="button" class="symbol-button" [attr.aria-pressed]="selectedSymbol() === symbol.url"
-                    [disabled]="!step() || busy()" (click)="selectSymbol(symbol.url)">
-                    <twc-pictogram-thumbnail [url]="symbol.url" [size]="40" />
-                    <span>{{ symbol.title }}</span>
-                  </button>
-                }
-              </div>
-              @if (arasaacInLibrary()) { <twc-arasaac-credit /> }
-            } @else {
-              <p role="status">Пиктограммы не найдены.</p>
-            }
-          }
-          <label class="btn btn--secondary btn--sm file-button">
-            Загрузить свою пиктограмму
-            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" [disabled]="!step() || busy()" (change)="uploadSymbol($event)" />
-          </label>
+          <ng-container [ngTemplateOutlet]="symbolPicker" [ngTemplateOutletContext]="{ forTopic: false }" />
         </aside>
       </div>
     } @else {
@@ -410,4 +392,44 @@
       }
     </div>
   </div>
+</ng-template>
+
+<ng-template #symbolPicker let-forTopic="forTopic">
+  @if (pictogramLibrary.isLoading()) {
+    <p role="status">Загружаем пиктограммы…</p>
+  } @else if (pictogramLibrary.error()) {
+    <p role="alert">Не удалось загрузить пиктограммы.</p>
+    <button type="button" class="btn btn--secondary btn--sm" (click)="pictogramLibrary.reload()">Повторить</button>
+  } @else if (!activeSymbols().length) {
+    <p>Выберите пиктограммы для редактора во вкладке «Пиктограммы».</p>
+  } @else {
+    <input class="input" type="search" placeholder="Поиск пиктограмм…" aria-label="Поиск пиктограмм" maxlength="80"
+      [value]="symbolQuery()" (input)="symbolQuery.set($event.target.value)" />
+    <div class="symbol-filters" role="group" aria-label="Категории пиктограмм">
+      @for (category of categories(); track category) {
+        <button type="button" class="btn btn--ghost btn--sm" [attr.aria-pressed]="symbolCategory() === category" (click)="symbolCategory.set(category)">{{ category }}</button>
+      }
+    </div>
+    @if (visibleSymbols().length) {
+      @if (visibleSymbols().length > symbolPageSize) {
+        <twc-pictogram-pages [(page)]="symbolPage" [total]="visibleSymbols().length" [pageSize]="symbolPageSize" />
+      }
+      <div class="symbol-grid">
+        @for (symbol of pageSymbols(); track symbol.id) {
+          <button type="button" class="symbol-button" [attr.aria-pressed]="(forTopic ? topicDraft()?.icon_url : selectedSymbol()) === symbol.url"
+            [disabled]="(!forTopic && !step()) || busy()" (click)="selectSymbol(symbol.url, forTopic)">
+            <twc-pictogram-thumbnail [url]="symbol.url" [size]="40" />
+            <span>{{ symbol.title }}</span>
+          </button>
+        }
+      </div>
+      @if (arasaacInLibrary()) { <twc-arasaac-credit /> }
+    } @else {
+      <p role="status">Пиктограммы не найдены.</p>
+    }
+  }
+  <label class="btn btn--secondary btn--sm file-button">
+    Загрузить свою пиктограмму
+    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" [disabled]="(!forTopic && !step()) || busy()" (change)="uploadSymbol($event, forTopic)" />
+  </label>
 </ng-template>
