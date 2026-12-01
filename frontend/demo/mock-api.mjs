@@ -457,17 +457,28 @@ export function createMockApi(dataFile) {
   });
   app.get('/api/admin/instructions', (req, res) => res.json(store.instructions.filter((i) => !req.query.audience || i.audience === req.query.audience)));
   app.get('/api/admin/instruction-topics', (_req, res) => res.json(store.topics));
-  app.post('/api/admin/instruction-topics', (req, res) => {
+  const writeTopic = (req, res, existing) => {
     const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
     const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
-    if (!title || title.length > 80 || description.length > 160) return error(res, 422, 'Проверьте название и описание темы.');
-    if (store.topics.some((topic) => topic.title.toLowerCase() === title.toLowerCase())) {
+    const title_audio_url = req.body?.title_audio_url ?? null;
+    const validAudio = title_audio_url === null || (typeof title_audio_url === 'string'
+      && title_audio_url.length <= 2048 && /^(https?:\/\/|\/(?!\/))/.test(title_audio_url));
+    if (!title || title.length > 80 || description.length > 160 || !validAudio) {
+      return error(res, 422, 'Проверьте название, описание и озвучку темы.');
+    }
+    if (store.topics.some((topic) => topic.id !== existing?.id && topic.title.toLowerCase() === title.toLowerCase())) {
       return error(res, 409, 'Тема с таким названием уже есть.');
     }
-    const topic = { id: allocate(store, 'topics'), title, description };
-    store.topics.push(topic);
+    const fields = { title, description, title_audio_url };
+    const topic = existing ? Object.assign(existing, fields) : { id: allocate(store, 'topics'), ...fields };
+    if (!existing) store.topics.push(topic);
     save();
-    res.status(201).json(topic);
+    return res.status(existing ? 200 : 201).json(topic);
+  };
+  app.post('/api/admin/instruction-topics', (req, res) => writeTopic(req, res));
+  app.put('/api/admin/instruction-topics/:id', (req, res) => {
+    const topic = find('topics', req.params.id);
+    return topic ? writeTopic(req, res, topic) : error(res, 404, 'Тема не найдена.');
   });
   app.get('/api/admin/instructions/:id', (req, res) => {
     const i = find('instructions', req.params.id);

@@ -2,12 +2,26 @@
   <p class="notice" [class.notice--err]="error()" [class.notice--ok]="!error()" [attr.role]="error() ? 'alert' : 'status'">{{ message() }}</p>
 }
 
-@if (addingTopic()) {
-  <form class="card form-grid topic-form" (submit)="$event.preventDefault(); createTopic(topicName.value, topicDescription.value)">
-    <label class="field"><span>Название темы</span><input #topicName class="input" maxlength="80" required /></label>
-    <label class="field"><span>Короткое описание</span><input #topicDescription class="input" maxlength="160" /></label>
-    <button class="btn btn--primary btn--sm" type="submit" [disabled]="busy()">Создать тему</button>
-    <button class="btn btn--ghost btn--sm" type="button" [disabled]="busy()" (click)="addingTopic.set(false)">Отмена</button>
+@if (topicDraft(); as topic) {
+  <form class="card topic-form" (submit)="$event.preventDefault(); saveTopic()">
+    <fieldset class="form-grid" [disabled]="busy()" aria-label="Настройки темы">
+      <label class="field"><span>Название темы</span>
+        <input class="input" maxlength="80" [value]="topic.title" required (input)="updateTopic({ title: $event.target.value })" />
+      </label>
+      <label class="field"><span>Короткое описание</span>
+        <input class="input" maxlength="160" [value]="topic.description" (input)="updateTopic({ description: $event.target.value })" />
+      </label>
+      <div class="span2">
+        <ng-container [ngTemplateOutlet]="audioControls" [ngTemplateOutletContext]="{
+          label: 'названия темы', text: topic.title,
+          slot: { scope: 'topic' }, file: topic.title_audio_url, url: topic.title_audio_url
+        }" />
+      </div>
+      <div class="editor-actions span2">
+        <button class="btn btn--primary btn--sm" type="submit">{{ topic.id ? 'Сохранить тему' : 'Создать тему' }}</button>
+        <button class="btn btn--ghost btn--sm" type="button" (click)="closeTopic()">Отмена</button>
+      </div>
+    </fieldset>
   </form>
 }
 
@@ -86,7 +100,7 @@
             slot: { scope: 'scenario', field: 'description_audio_url' }, file: item.description_audio_url, url: item.description_audio_url
           }" />
         </div>
-        <button class="btn btn--secondary btn--sm add-topic" type="button" (click)="addingTopic.set(true)">Добавить тему</button>
+        <button class="btn btn--secondary btn--sm add-topic" type="button" (click)="editTopic()">Добавить тему</button>
       </fieldset>
     </details>
 
@@ -333,7 +347,7 @@
   <div class="admin-head">
     <h2>Сценарии</h2>
     <div class="constructor-actions">
-      <button class="btn btn--secondary btn--sm" type="button" [disabled]="busy()" (click)="addingTopic.set(true)">Добавить тему</button>
+      <button class="btn btn--secondary btn--sm" type="button" [disabled]="busy()" (click)="editTopic()">Добавить тему</button>
       <button class="btn btn--primary btn--sm" type="button" [disabled]="busy()" (click)="create()">Добавить сценарий</button>
     </div>
   </div>
@@ -343,7 +357,11 @@
       @if (topics.error()) { <p role="alert">Не удалось загрузить темы.</p> }
       <button type="button" class="tree-item" [class.active]="filter() === null" (click)="filter.set(null)">Все сценарии</button>
       @for (topic of topicItems(); track topic.id) {
-        <button type="button" class="tree-item" [class.active]="filter() === topic.id" (click)="filter.set(topic.id)">{{ topic.title }}</button>
+        <div class="editor-actions">
+          <button type="button" class="tree-item topic-filter" [class.active]="filter() === topic.id" (click)="filter.set(topic.id)">{{ topic.title }}</button>
+          <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()"
+            [attr.aria-label]="'Изменить тему «' + topic.title + '»'" (click)="editTopic(topic)">Изменить</button>
+        </div>
       }
     </section>
     <section class="card stack">

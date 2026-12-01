@@ -55,8 +55,11 @@ export class InstructionApi {
     return httpResource<InstructionTopic[]>(() => this.api.url('/admin/instruction-topics'), { defaultValue: [] });
   }
 
-  createTopic(title: string, description: string) {
-    return this.http.post<InstructionTopic>(this.api.url('/admin/instruction-topics'), { title, description });
+  saveTopic(payload: Omit<InstructionTopic, 'id'>, id?: number) {
+    const url = this.api.url('/admin/instruction-topics');
+    return id
+      ? this.http.put<InstructionTopic>(url + '/' + id, payload)
+      : this.http.post<InstructionTopic>(url, payload);
   }
 
   uploadMedia(file: Blob) {

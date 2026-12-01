@@ -16,8 +16,8 @@ import { Spoken } from '../../ui/spoken';
       <h1>
         @if (topicId() === null) {
           <twc-spoken text="Выберите тему" recording="/kolibri/system-audio/topics-title.mp3" />
-        } @else if (topicTitle(); as title) {
-          <twc-spoken [text]="title" systemText />
+        } @else if (currentTopic(); as topic) {
+          <twc-spoken [text]="topic.title" [recording]="topic.title_audio_url ?? null" systemText />
         } @else {
           <twc-spoken text="Выберите сценарий" recording="/kolibri/system-audio/scenarios-title.mp3" />
         }
@@ -58,7 +58,7 @@ import { Spoken } from '../../ui/spoken';
                 [queryParams]="audience() ? {} : { topic: topic.id }">
                 <span class="tile__icon"><twc-picto [key]="symbol({ kind: 'menu', title: topic.title })" /></span>
                 <span class="tile__label">
-                  <twc-spoken [text]="topic.title" systemText />
+                  <twc-spoken [text]="topic.title" [recording]="topic.title_audio_url ?? null" systemText />
                   @if (topic.description) { <span class="tile__hint"><twc-spoken [text]="topic.description" /></span> }
                 </span>
                 <twc-chevron />
@@ -88,8 +88,8 @@ export class InstructionList {
   protected readonly topics = this.api.topics(this.audience);
   protected readonly instructions = this.api.published(this.topicId, this.audience);
   protected readonly currentList = computed(() => this.topicId() === null ? this.topics : this.instructions);
-  protected readonly topicTitle = computed(() => this.topics.hasValue()
-    ? this.topics.value().find((topic) => topic.id === this.topicId())?.title
+  protected readonly currentTopic = computed(() => this.topics.hasValue()
+    ? this.topics.value().find((topic) => topic.id === this.topicId())
     : undefined);
   protected readonly backParams = computed(() => ({ audience: this.audience(), topic: this.topicId() }));
   protected readonly symbol = pictoFor;

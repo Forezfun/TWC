@@ -62,6 +62,7 @@ export interface InstructionTopic {
   id: number;
   title: string;
   description: string;
+  title_audio_url?: string | null;
 }
 
 export interface InstructionIssue {

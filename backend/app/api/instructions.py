@@ -35,6 +35,7 @@ media_types = {
 class TopicInput(BaseModel):
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
+    title_audio_url: MediaUrl | None = None
 
 
 class TopicOut(TopicInput):
@@ -205,6 +206,22 @@ async def all_topics(session: Session):
 )
 async def create_topic(payload: TopicInput, session: Session):
     row = InstructionTopic(**payload.model_dump(), title_key=payload.title.lower())
+    return await save_topic(row, session)
+
+
+@router.put("/admin/instruction-topics/{topic_id}", dependencies=staff, response_model=TopicOut)
+async def update_topic(topic_id: int, payload: TopicInput, session: Session):
+    row = await session.get(InstructionTopic, topic_id, with_for_update=True)
+    if row is None:
+        raise HTTPException(404, "Тема не найдена")
+    row.title = payload.title
+    row.title_key = payload.title.lower()
+    row.description = payload.description
+    row.title_audio_url = payload.title_audio_url
+    return await save_topic(row, session)
+
+
+async def save_topic(row: InstructionTopic, session: Session):
     session.add(row)
     try:
         await session.commit()

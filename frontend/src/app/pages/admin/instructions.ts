@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { SiteDisplayApi } from '../../core/site-display';
 import { errorText } from '../../core/admin-api';
 import { INSTRUCTION_MEDIA_MAX_BYTES, InstructionApi } from '../../core/instruction-api';
-import { INSTRUCTION_PREVIEW_KEY, Instruction, InstructionInput, InstructionStep, StepChoice, checkInstruction, stepAudioBodyStart, stepTitleAudio } from '../../core/instructions';
+import { INSTRUCTION_PREVIEW_KEY, Instruction, InstructionInput, InstructionStep, InstructionTopic, StepChoice, checkInstruction, stepAudioBodyStart, stepTitleAudio } from '../../core/instructions';
 import { localId } from '../../core/local-id';
 import { PictogramApi } from '../../core/pictogram-api';
 import { PICTOGRAM_CATEGORIES, PictogramCategory, isArasaacPictogram } from '../../core/pictogram-catalog';
@@ -21,8 +21,9 @@ import { AudioPreview } from './audio-preview';
 
 type ScenarioMediaSlot = { scope: 'scenario'; field: 'title_audio_url' | 'description_audio_url' };
 type StepMediaSlot = { scope: 'step'; field: 'image_url' | 'audio_url' | 'title_audio_url'; choiceId?: string | null };
-type MediaSlot = ScenarioMediaSlot | StepMediaSlot;
-type MediaTarget = ScenarioMediaSlot | (StepMediaSlot & { stepId: string });
+type TopicMediaSlot = { scope: 'topic' };
+type MediaSlot = ScenarioMediaSlot | StepMediaSlot | TopicMediaSlot;
+type MediaTarget = ScenarioMediaSlot | (TopicMediaSlot & { session: number }) | (StepMediaSlot & { stepId: string });
 type SymbolCategory = 'Все' | PictogramCategory;
 type DraftSnapshot = { item: InstructionInput; stepId: string | null };
 type HistoryDirection = 'undo' | 'redo';
@@ -44,7 +45,8 @@ export class AdminInstructions {
   protected readonly topics = this.api.adminTopics();
   protected readonly filter = signal<number | null>(null);
   protected readonly scenarioQuery = signal('');
-  protected readonly addingTopic = signal(false);
+  protected readonly topicDraft = signal<(Omit<InstructionTopic, 'id'> & { id?: number }) | null>(null);
+  private topicSession = 0;
   protected readonly topicItems = computed(() => this.topics.hasValue() ? this.topics.value() : []);
   protected readonly filteredTopic = computed(() => this.topicItems().find((topic) => topic.id === this.filter())?.title);
   protected readonly listed = computed(() => {
@@ -122,17 +124,36 @@ export class AdminInstructions {
     inject(DestroyRef).onDestroy(() => this.speech.stop());
   }
 
-  protected createTopic(title: string, description: string): void {
-    if (this.busy() || !title.trim()) return;
+  protected editTopic(topic?: InstructionTopic): void {
+    this.speech.stop();
+    this.topicSession++;
+    this.topicDraft.set(topic ? { ...topic } : { title: '', description: '', title_audio_url: null });
+  }
+
+  protected updateTopic(patch: Partial<Omit<InstructionTopic, 'id'>>): void {
+    this.topicDraft.update((topic) => topic ? { ...topic, ...patch } : null);
+  }
+
+  protected closeTopic(): void {
+    this.speech.stop();
+    this.topicDraft.set(null);
+  }
+
+  protected saveTopic(): void {
+    const topic = this.topicDraft();
+    if (this.busy() || !topic || !topic.title.trim()) return;
+    const { id, title, description, title_audio_url } = topic;
     this.busy.set(true);
-    this.api.createTopic(title.trim(), description.trim()).subscribe({
-      next: (topic) => {
+    this.api.saveTopic({ title: title.trim(), description: description.trim(), title_audio_url }, id).subscribe({
+      next: (saved) => {
         this.topics.reload();
-        this.filter.set(topic.id);
-        this.update({ topic_id: topic.id });
-        this.addingTopic.set(false);
+        if (id === undefined) {
+          this.filter.set(saved.id);
+          this.update({ topic_id: saved.id });
+        }
+        this.closeTopic();
         this.busy.set(false);
-        this.notify('Тема создана.');
+        this.notify(id === undefined ? 'Тема создана.' : 'Тема сохранена.');
       },
       error: (error: unknown) => {
         this.busy.set(false);
@@ -202,7 +223,9 @@ export class AdminInstructions {
     if (!target) return;
     this.recordingTarget = undefined;
     this.applyMedia(url, target);
-    this.notify('Запись добавлена. Сохраните сценарий, чтобы применить её.');
+    this.notify(target.scope === 'topic'
+      ? 'Запись добавлена. Сохраните тему, чтобы применить её.'
+      : 'Запись добавлена. Сохраните сценарий, чтобы применить её.');
   }
 
   private upload(file: Blob, target: MediaTarget): void {
@@ -227,11 +250,16 @@ export class AdminInstructions {
 
   private mediaTarget(slot: MediaSlot): MediaTarget | null {
     if (slot.scope === 'scenario') return slot;
+    if (slot.scope === 'topic') return this.topicDraft() ? { ...slot, session: this.topicSession } : null;
     const stepId = this.stepId();
     return stepId ? { ...slot, stepId } : null;
   }
 
   private applyMedia(url: string | null, target: MediaTarget): void {
+    if (target.scope === 'topic') {
+      if (target.session === this.topicSession) this.updateTopic({ title_audio_url: url });
+      return;
+    }
     const item = this.draft();
     if (!item) return;
     const { field } = target;
