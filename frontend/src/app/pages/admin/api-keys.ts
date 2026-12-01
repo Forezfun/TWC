@@ -7,6 +7,7 @@ import { errorText } from '../../core/admin-api';
 interface ApiKey {
   id: number;
   hint: string;
+  owner_id: number | null;
   created_at: string;
 }
 
@@ -14,8 +15,16 @@ interface ApiKey {
   imports: [DatePipe],
   template: `
     <h2>API</h2>
-    <p>Ключи дают доступ к списку тем и черновикам сценариев.</p>
-    <button class="btn btn--primary" type="button" [disabled]="busy()" (click)="create()">Создать ключ</button>
+    <p>Ключ черновиков даёт доступ к темам и черновикам. Ключ администратора даёт полный доступ к API админки.</p>
+    <button class="btn btn--primary" type="button" [disabled]="busy()" (click)="create()">Создать ключ черновиков</button>
+    <button class="btn btn--secondary" type="button" [disabled]="busy()"
+      (click)="fullAccess.showModal()">Создать ключ администратора</button>
+    <dialog #fullAccess aria-labelledby="full-access-title">
+      <h3 id="full-access-title">Создать ключ с полным доступом?</h3>
+      <p>Ключ сможет управлять сценариями, заявками, сотрудниками и другими ключами.</p>
+      <button class="btn btn--secondary" type="button" autofocus (click)="fullAccess.close()">Отмена</button>
+      <button class="btn btn--danger" type="button" (click)="create(true); fullAccess.close()">Создать ключ</button>
+    </dialog>
     @if (created(); as key) {
       <div class="notice notice--ok">
         <p>Скопируйте ключ. После закрытия он больше не будет показан.</p>
@@ -32,7 +41,7 @@ interface ApiKey {
       <ul class="stack">
         @for (key of keys.value(); track key.id) {
           <li>
-            <code>…{{ key.hint }}</code> · {{ key.created_at | date: 'dd.MM.yyyy HH:mm' }}
+            {{ key.owner_id ? "Администратор" : "Черновики" }} <code>…{{ key.hint }}</code> · {{ key.created_at | date: 'dd.MM.yyyy HH:mm' }}
             <button type="button" class="btn btn--danger" [disabled]="busy()"
               [attr.aria-label]="'Отозвать ключ ' + key.hint"
               (click)="selected.set(key); confirmation.showModal()">Отозвать</button>
@@ -57,10 +66,10 @@ export class AdminApiKeys {
   protected readonly error = signal('');
   protected readonly busy = signal(false);
 
-  protected create(): void {
+  protected create(fullAccess = false): void {
     this.busy.set(true);
     this.error.set('');
-    this.http.post<ApiKey & { key: string }>(this.endpoint, {}).subscribe({
+    this.http.post<ApiKey & { key: string }>(this.endpoint + (fullAccess ? "?full_access=true" : ""), {}).subscribe({
       next: (result) => {
         this.created.set(result.key);
         this.busy.set(false);

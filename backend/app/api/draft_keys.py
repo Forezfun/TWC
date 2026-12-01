@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import delete, select
 
-from app.api.deps import Session, current_admin
+from app.api.deps import Admin, Session, current_admin
 from app.api.instructions import (
     InstructionInput,
     InstructionOut,
@@ -31,6 +31,7 @@ class KeyOut(BaseModel):
     id: int
     hint: str
     created_at: datetime
+    owner_id: int | None
 
 
 class CreatedKey(KeyOut):
@@ -52,14 +53,17 @@ async def list_keys(session: Session, response: Response):
 
 
 @router.post("/admin/api-keys", dependencies=staff, response_model=CreatedKey, status_code=201)
-async def create_key(session: Session, response: Response):
-    key = "twc_draft_" + token_urlsafe(32)
-    row = DraftApiKey(digest=digest(key), hint=key[-8:])
+async def create_key(admin: Admin, session: Session, response: Response, full_access: bool = False):
+    prefix = "twc_admin_" if full_access else "twc_draft_"
+    key = prefix + token_urlsafe(32)
+    row = DraftApiKey(digest=digest(key), hint=key[-8:], owner_id=admin.id if full_access else None)
     session.add(row)
     await session.commit()
     await session.refresh(row)
     response.headers["Cache-Control"] = "no-store"
-    return CreatedKey(id=row.id, hint=row.hint, created_at=row.created_at, key=key)
+    return CreatedKey(
+        id=row.id, hint=row.hint, created_at=row.created_at, owner_id=row.owner_id, key=key
+    )
 
 
 @router.delete("/admin/api-keys/{key_id}", dependencies=staff, status_code=204)
