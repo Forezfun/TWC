@@ -1,4 +1,4 @@
-import { NgOptimizedImage, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import { Component, ElementRef, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -12,7 +12,7 @@ import { ActionDockTemplate } from '../../ui/action-dock';
 import { Spoken } from '../../ui/spoken';
 
 @Component({
-  imports: [RouterLink, NgOptimizedImage, ActionDockTemplate, Spoken],
+  imports: [RouterLink, ActionDockTemplate, Spoken],
   template: `
     <div class="page page--scroll stack instruction-page">
       @if (instruction.isLoading()) {
@@ -47,11 +47,9 @@ import { Spoken } from '../../ui/spoken';
             </div>
           }
           @if (current.image_url; as image) {
-            @if (isPictogram(image)) {
-              <div class="image-slot step-pictogram"><img [src]="image" class="step-pictogram-image" alt="" /></div>
-            } @else {
-              <div class="image-slot"><img [ngSrc]="image" fill class="instruction-photo" alt="" /></div>
-            }
+            <div class="image-slot" [class.step-pictogram]="isPictogram(image)">
+              <img [src]="image" class="instruction-photo" alt="" />
+            </div>
           }
           @if (choicesInContent()) {
             <section class="stack" aria-label="Варианты">

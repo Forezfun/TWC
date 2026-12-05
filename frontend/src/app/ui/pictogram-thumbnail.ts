@@ -1,14 +1,12 @@
-import { NgOptimizedImage } from '@angular/common';
 import { Component, DestroyRef, ElementRef, afterNextRender, inject, input, signal } from '@angular/core';
 
 @Component({
   selector: 'twc-pictogram-thumbnail',
-  imports: [NgOptimizedImage],
   host: { '[style.width.px]': 'size()', '[style.height.px]': 'size()' },
-  styles: [':host { position: relative; display: block; max-inline-size: 100%; overflow: hidden; } img { object-fit: contain; object-position: center; padding: 2px; }'],
+  styles: [':host { position: relative; display: block; max-inline-size: 100%; overflow: hidden; } img { position: absolute; inset: 0; margin: auto; max-inline-size: calc(100% - 4px); max-block-size: calc(100% - 4px); border-radius: 8px; }'],
   template: `
     @if (visible()) {
-      <img [ngSrc]="url()" alt="" fill loading="lazy" decoding="async" />
+      <img [src]="url()" alt="" loading="lazy" decoding="async" />
     }
   `,
 })

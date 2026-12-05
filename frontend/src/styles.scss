@@ -978,7 +978,7 @@ body:has(.public-app) { background: #e8eff2; }
   html.text-xl .choice-cards { grid-template-columns: minmax(0, 1fr); }
 }
 .instruction-page { overflow-wrap: anywhere; }
-.instruction-thumb { display: block; object-fit: contain; object-position: center; padding: 3px; }
+.instruction-thumb { display: block; object-fit: contain; object-position: center; border-radius: 12px; }
 .card-sound { height: 100%; min-width: 48px; min-height: 48px; padding: 8px; background: #eaf5f7; border-color: var(--line); }
 .card-sound svg { width: 24px; height: 24px; }
 .sound-fragment { display: flex; align-items: flex-start; gap: 8px; min-inline-size: 0; }
@@ -1008,21 +1008,16 @@ body:has(.public-app) { background: #e8eff2; }
   visibility: hidden;
 }
 .pref-group .btn[aria-pressed='true']::after { visibility: visible; }
-.instruction-photo { display: block; inline-size: 100%; block-size: 100%; object-fit: contain; object-position: center; padding: 8px; }
 .image-slot { position: relative; inline-size: 100%; block-size: clamp(72px, 19dvh, 203px); overflow: hidden; border-radius: 14px; }
 .step-pictogram { background: var(--card); }
-.step-pictogram-image {
+.instruction-photo {
   position: absolute;
   inset: 0;
   margin: auto;
-  inline-size: auto;
-  block-size: calc(100% - 20px);
   max-inline-size: calc(100% - 20px);
-  object-fit: contain;
+  max-block-size: calc(100% - 20px);
   border-radius: 12px;
 }
-.instruction-page .card { padding: 12px; }
-.instruction-page .btn { min-height: 46px; padding: 6px 10px; }
 .choice-pictogram { flex: none; object-fit: contain; background: var(--card); border-radius: 4px; }
 .public-app .instruction-page.stack > * + *, .public-app .instruction-page .stack > * + * { margin-top: 8px; }
 .step-count { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
