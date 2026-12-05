@@ -2,16 +2,16 @@ import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { isRoleKey } from '../../core/site-display';
+import { isRoleKey, SiteDisplayApi } from '../../core/site-display';
 import { InstructionApi } from '../../core/instruction-api';
 import { NavState } from '../../core/nav';
-import { Chevron, Picto, pictoFor } from '../../ui/picto';
+import { Picto, pictoFor } from '../../ui/picto';
 import { PictogramThumbnail } from '../../ui/pictogram-thumbnail';
 import { ReadCard } from '../../ui/read-card';
 import { Spoken } from '../../ui/spoken';
 
 @Component({
-  imports: [RouterLink, NgOptimizedImage, Picto, Chevron, Spoken, ReadCard, PictogramThumbnail],
+  imports: [RouterLink, NgOptimizedImage, Picto, Spoken, ReadCard, PictogramThumbnail],
   template: `
     <div class="page page--scroll stack">
       <h1>
@@ -23,15 +23,20 @@ import { Spoken } from '../../ui/spoken';
           <twc-spoken text="Выберите сценарий" recording="/kolibri/system-audio/scenarios-title.mp3" />
         }
       </h1>
+      @if (topicId() === null && currentRole(); as role) {
+        @if (role.hint) {
+          <p class="body-text"><twc-spoken [text]="role.hint" [recording]="role.hint_audio_url ?? null" systemText /></p>
+        }
+      }
       @if (currentList().isLoading()) {
         <p role="status">Загружаем…</p>
       } @else if (currentList().error()) {
         <p role="alert">Не удалось загрузить список.</p>
         <button type="button" class="btn btn--secondary" (click)="currentList().reload()"><twc-spoken text="Повторить" systemButton /></button>
       } @else if (topicId() !== null) {
-        <div class="stack">
+        <div class="choice-cards">
           @for (item of instructions.value(); track item.id) {
-            <div class="sound-card">
+            <div class="sound-card choice-card">
               <a class="tile" [routerLink]="['/instructions', item.id]" [queryParams]="backParams()">
                 <span class="tile__icon">
                   @if (item.image_url) {
@@ -44,7 +49,6 @@ import { Spoken } from '../../ui/spoken';
                     <span class="tile__hint"><twc-spoken [text]="item.description" [recording]="item.description_audio_url ?? null" /></span>
                   }
                 </span>
-                <twc-chevron />
               </a>
               <twc-card-sound [label]="item.title" />
             </div>
@@ -52,9 +56,9 @@ import { Spoken } from '../../ui/spoken';
             recording="/kolibri/system-audio/scenarios-empty.mp3" /></p> }
         </div>
       } @else {
-        <div class="stack">
+        <div class="choice-cards">
           @for (topic of topics.value(); track topic.id) {
-            <div class="sound-card">
+            <div class="sound-card choice-card">
               <a class="tile" [routerLink]="audience() ? ['/', audience(), topic.id] : ['/instructions']"
                 [queryParams]="audience() ? {} : { topic: topic.id }">
                 <span class="tile__icon">
@@ -65,7 +69,6 @@ import { Spoken } from '../../ui/spoken';
                   <twc-spoken [text]="topic.title" [recording]="topic.title_audio_url ?? null" systemText />
                   @if (topic.description) { <span class="tile__hint"><twc-spoken [text]="topic.description" /></span> }
                 </span>
-                <twc-chevron />
               </a>
               <twc-card-sound [label]="topic.title" />
             </div>
@@ -89,6 +92,8 @@ export class InstructionList {
     const id = Number(this.routeParams().get('topicId') ?? this.query().get('topic'));
     return Number.isSafeInteger(id) && id > 0 ? id : null;
   });
+  private readonly site = inject(SiteDisplayApi);
+  protected readonly currentRole = computed(() => this.site.roles().find((role) => role.key === this.audience()));
   protected readonly topics = this.api.topics(this.audience);
   protected readonly instructions = this.api.published(this.topicId, this.audience);
   protected readonly currentList = computed(() => this.topicId() === null ? this.topics : this.instructions);

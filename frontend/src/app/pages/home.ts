@@ -1,21 +1,16 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Api } from '../core/api';
 import { DEFAULT_SITE_DISPLAY, SiteDisplayApi, SiteRole } from '../core/site-display';
-import { Chevron } from '../ui/picto';
 import { RolePictogram } from '../ui/role-pictogram';
 import { Spoken } from '../ui/spoken';
 import { ReadCard } from '../ui/read-card';
 
 @Component({
-  imports: [RouterLink, RolePictogram, Chevron, Spoken, ReadCard],
+  imports: [RouterLink, RolePictogram, Spoken, ReadCard],
   template: `
     <div class="page page--scroll stack role-page">
       <h1><twc-spoken text="Кто пользуется помощником?" recording="/kolibri/system-audio/roles-title.mp3" /></h1>
-      @if (welcome(); as text) {
-        <p class="body-text"><twc-spoken [text]="text" /></p>
-      }
-      <div class="stack audience-list">
+      <div class="choice-cards audience-list">
         @if (site.isLoading()) {
           <p role="status">Загружаем роли…</p>
         } @else if (site.error()) {
@@ -24,16 +19,15 @@ import { ReadCard } from '../ui/read-card';
           <p>Сейчас нет доступных ролей.</p>
         }
         @for (a of audiences(); track a.key) {
-          <div class="sound-card">
+          @let title = roleTitle(a);
+          <div class="sound-card choice-card">
             <a class="tile" [routerLink]="['/', a.key]">
-              <span class="tile__icon"><twc-role-pictogram [roleKey]="a.key" [url]="a.icon_url ?? null" /></span>
+              <span class="tile__icon"><twc-role-pictogram [roleKey]="a.key" [url]="a.icon_url ?? null" [size]="44" /></span>
               <span class="tile__label">
-                <twc-spoken [text]="a.title" [recording]="a.audio_url" [systemButton]="isStandardRole(a)" />
-                @if (a.hint) { <span class="tile__hint"><twc-spoken [text]="a.hint" [recording]="a.hint_audio_url ?? null" systemText /></span> }
+                <twc-spoken [text]="title" [recording]="a.audio_url" [systemButton]="isStandardRole(a)" />
               </span>
-              <twc-chevron />
             </a>
-            <twc-card-sound [label]="a.title" />
+            <twc-card-sound [label]="title" />
           </div>
         }
       </div>
@@ -41,12 +35,13 @@ import { ReadCard } from '../ui/read-card';
   `,
 })
 export class Home {
-  private readonly settings = inject(Api).settings();
-  protected readonly welcome = computed(() => (this.settings.value()['welcome_text'] ?? '')
-    .replace(/^здравствуйте!?\s*/i, '').replace(/^./, (letter) => letter.toUpperCase()));
   private readonly config = inject(SiteDisplayApi);
   protected readonly site = this.config.resource;
   protected readonly audiences = this.config.roles;
+
+  protected roleTitle(role: SiteRole): string {
+    return role.key === 'parents' && role.title === 'Родитель' ? 'Я родитель' : role.title;
+  }
 
   protected isStandardRole(role: SiteRole): boolean {
     return DEFAULT_SITE_DISPLAY.roles.some(({ key, title }) => key === role.key && title === role.title);

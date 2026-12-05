@@ -1,5 +1,5 @@
 import { NgOptimizedImage, isPlatformBrowser } from '@angular/common';
-import { Component, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, ElementRef, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { InstructionApi } from '../../core/instruction-api';
@@ -14,7 +14,7 @@ import { Spoken } from '../../ui/spoken';
 @Component({
   imports: [RouterLink, NgOptimizedImage, ActionDockTemplate, Spoken],
   template: `
-    <div class="page stack instruction-page" [class.page--scroll]="!hasMoreText() && choicesInContent()">
+    <div class="page page--scroll stack instruction-page">
       @if (instruction.isLoading()) {
         <p role="status">Загружаем инструкцию…</p>
       } @else if (!value() || !step()) {
@@ -25,13 +25,13 @@ import { Spoken } from '../../ui/spoken';
           <a class="btn btn--primary" routerLink="/instructions" [queryParams]="topicParams()"><twc-spoken text="К выбору инструкций" systemButton /></a>
         }
       } @else {
-        <h1>
-          @if (done()) {
-            <twc-spoken text="Инструкция завершена" recording="/kolibri/system-audio/scenario-complete.mp3" />
-          } @else {
-            {{ value()!.title || 'Сценарий без названия' }}
-          }
-        </h1>
+        @if (done()) {
+          <h1><twc-spoken text="Инструкция завершена" recording="/kolibri/system-audio/scenario-complete.mp3" /></h1>
+        } @else if (step(); as current) {
+          <p class="instruction-context">{{ value()!.title || 'Сценарий без названия' }}</p>
+          <h1><twc-spoken [text]="current.title"
+            [recording]="titleAudio()?.url ?? null" [recordingRange]="titleAudio()?.range ?? null" /></h1>
+        }
         <p class="step-count" aria-hidden="true">{{ displayedPercentage() }}%</p>
         <div class="instruction-progress" role="progressbar" aria-label="Прогресс сценария"
           [attr.aria-valuenow]="progress()"><span [style.width.%]="animatedProgress()"></span></div>
@@ -42,17 +42,15 @@ import { Spoken } from '../../ui/spoken';
             <button type="button" class="btn btn--secondary" (click)="restart()"><twc-spoken text="Повторить шаги" systemButton /></button>
           </div>
         } @else if (step(); as current) {
+          @if (current.body.trim()) {
+            <div class="card">
+              <p class="body-text"><twc-spoken [text]="current.body" [recording]="current.audio_url" [recordingRange]="bodyAudioRange()" /></p>
+            </div>
+          }
           @if (current.image_url; as image) {
             <div class="image-slot" [class.step-pictogram]="isPictogram(image)"><img [ngSrc]="image" fill class="instruction-photo" alt="" /></div>
           }
-          <div class="card stack">
-            <h2><twc-spoken [text]="current.title"
-              [recording]="titleAudio()?.url ?? null" [recordingRange]="titleAudio()?.range ?? null" /></h2>
-            @if (textParts()[partIndex()]; as text) {
-              <p class="body-text"><twc-spoken [text]="text" [recording]="current.audio_url" [recordingRange]="recordingRange()" /></p>
-            }
-          </div>
-          @if (!hasMoreText() && choicesInContent()) {
+          @if (choicesInContent()) {
             <section class="stack" aria-label="Варианты">
               @for (choice of current.choices; track choice.id) {
                 <button type="button" class="btn btn--secondary btn--block" (click)="advance(choice.next_id)">
@@ -86,11 +84,7 @@ import { Spoken } from '../../ui/spoken';
           <a class="btn btn--primary btn--block prominent" routerLink="/instructions" [queryParams]="topicParams()"><twc-spoken text="К выбору инструкций" systemButton /></a>
         }
       } @else if (step(); as current) {
-        @if (hasMoreText()) {
-          <button type="button" class="btn btn--primary btn--block" (click)="openPart(partIndex() + 1)">
-            <twc-spoken text="Читать дальше" systemButton />
-          </button>
-        } @else if (current.choices.length && !choicesInContent()) {
+        @if (current.choices.length && !choicesInContent()) {
           @for (choice of current.choices; track choice.id) {
             <button type="button" class="btn btn--secondary btn--block" (click)="advance(choice.next_id)">
               @if (choice.image_url; as image) { <img class="choice-pictogram" [src]="image" alt="" width="24" height="24" /> }
@@ -109,6 +103,7 @@ import { Spoken } from '../../ui/spoken';
 export class InstructionPlayer {
   protected readonly isPictogram = (url: string) => url.startsWith('/kolibri/pictograms/')
     || url.startsWith('/api/pictogram-images/') || isArasaacPictogram(url);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly nav = inject(NavState);
@@ -138,28 +133,10 @@ export class InstructionPlayer {
   private readonly byId = computed(() => new Map(this.value()?.steps.map((step) => [step.id, step])));
   protected readonly step = computed(() => this.byId().get(this.query().get('step') ?? '')
     ?? this.byId().get(this.value()?.start_step_id ?? ''));
-  protected readonly textParts = computed(() => {
-    const size = this.prefs.textSize();
-    return splitText(this.step()?.body ?? '', size === 'xl' ? 86 : size === 'lg' ? 120 : 168);
-  });
-  protected readonly partIndex = computed(() => {
-    const value = Number(this.query().get('part')) - 1;
-    return Number.isSafeInteger(value) && value > 0 ? Math.min(value, Math.max(0, this.textParts().length - 1)) : 0;
-  });
-  protected readonly hasMoreText = computed(() => this.partIndex() + 1 < this.textParts().length);
   protected readonly titleAudio = computed(() => stepTitleAudio(this.step()));
-  protected readonly recordingRange = computed(() => {
-    const parts = this.textParts();
-    const offset = stepAudioBodyStart(this.step());
-    if (!this.step()?.audio_url || !parts.length || (parts.length < 2 && !offset)) return null;
-    const index = this.partIndex();
-    const total = parts.reduce((sum, text) => sum + text.length, 0);
-    const start = parts.slice(0, index).reduce((sum, text) => sum + text.length, 0);
-    const duration = 1 - offset;
-    return {
-      from: offset + duration * start / total,
-      to: offset + duration * (start + parts[index].length) / total,
-    };
+  protected readonly bodyAudioRange = computed(() => {
+    const start = stepAudioBodyStart(this.step());
+    return start ? { from: start, to: 1 } : null;
   });
   protected readonly choicesInContent = computed(() => {
     const choices = this.step()?.choices ?? [];
@@ -193,6 +170,12 @@ export class InstructionPlayer {
     });
 
     if (isPlatformBrowser(inject(PLATFORM_ID))) {
+      effect(() => {
+        if (this.step()) {
+          this.done();
+          this.host.nativeElement.closest('main')?.scrollTo?.(0, 0);
+        }
+      });
       const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
       effect((cleanup) => {
         const target = this.progress();
@@ -228,7 +211,7 @@ export class InstructionPlayer {
   protected advance(next: string | null): void {
     const current = this.step();
     if (!current) return;
-    if (next === null) this.move(current.id, this.trail(), true, this.partIndex());
+    if (next === null) this.move(current.id, this.trail(), true);
     else if (this.byId().has(next)) this.move(next, [...this.trail(), current.id].slice(-100));
   }
 
@@ -241,18 +224,11 @@ export class InstructionPlayer {
     window.close();
   }
 
-  protected openPart(index: number): void {
-    const step = this.step();
-    if (step) this.move(step.id, this.trail(), false, index);
-  }
-
   private previous(): void {
     const step = this.step();
     const trail = this.trail();
     if (this.done() && step) {
-      this.move(step.id, trail, false, this.partIndex());
-    } else if (this.partIndex() > 0) {
-      this.openPart(this.partIndex() - 1);
+      this.move(step.id, trail);
     } else if (trail.length) {
       this.move(trail[trail.length - 1], trail.slice(0, -1));
     } else if (this.preview) {
@@ -262,10 +238,10 @@ export class InstructionPlayer {
     }
   }
 
-  private move(step: string, trail: string[], done = false, part = 0): void {
+  private move(step: string, trail: string[], done = false): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { step, trail: trail.length ? trail.join(',') : null, done: done ? '1' : null, part: part ? part + 1 : null },
+      queryParams: { step, trail: trail.length ? trail.join(',') : null, done: done ? '1' : null, part: null },
       queryParamsHandling: 'merge',
     });
   }
@@ -277,19 +253,4 @@ function readPreview(): InstructionInput | null {
   } catch {
     return null;
   }
-}
-
-function splitText(text: string, limit: number): string[] {
-  const chars = Array.from(text.trim());
-  const parts: string[] = [];
-  while (chars.length > limit) {
-    let cut = limit;
-    while (cut > limit / 2 && !/\s/.test(chars[cut])) cut--;
-    if (cut <= limit / 2) cut = limit;
-    const part = chars.splice(0, cut).join('').trim();
-    if (part) parts.push(part);
-  }
-  const tail = chars.join('').trim();
-  if (tail) parts.push(tail);
-  return parts;
 }

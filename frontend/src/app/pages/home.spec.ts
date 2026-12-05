@@ -42,18 +42,25 @@ describe('Home', () => {
     expect(fixture.nativeElement.querySelector('a[href^="/admin"]')).toBeNull();
   });
 
-  it('shows welcome text from settings without duplicating the greeting', async () => {
-    TestBed.tick();
-    http
-      .expectOne('/api/settings')
-      .flush({ welcome_text: 'Здравствуйте! я помогу найти информацию.' });
+  it('uses a single role question and keeps the existing parent recording', async () => {
+    const settings = structuredClone(DEFAULT_SITE_DISPLAY);
+    const parent = settings.roles.find((role) => role.key === 'parents')!;
+    parent.title = 'Родитель';
+    parent.audio_url = '/parent.mp3';
+    http.expectOne('/api/site-display').flush(settings);
     await settle(fixture);
-    const text = fixture.nativeElement.querySelector('.body-text').textContent.trim();
-    expect(text).toBe('Я помогу найти информацию.');
+
+    const root: HTMLElement = fixture.nativeElement;
+    const tile = root.querySelector('a[href="/parents"]');
+    expect(root.querySelector('h1')?.textContent?.trim()).toBe('Кто пользуется помощником?');
+    expect(root.querySelector('.tile__hint, .body-text')).toBeNull();
+    expect(tile?.textContent?.trim()).toBe('Я родитель');
+    expect(tile?.querySelector('[data-read]')?.getAttribute('data-recording')).toBe('/parent.mp3');
+    expect(root.querySelector('.choice-card button[aria-label="Послушать карточку. Я родитель"]')).toBeTruthy();
+    http.verify();
   });
 
   it('shows a saved role and its pictogram in the open menu', async () => {
-    http.expectOne('/api/settings').flush({});
     http.expectOne('/api/site-display').flush(DEFAULT_SITE_DISPLAY);
     await settle(fixture);
     const settings = structuredClone(DEFAULT_SITE_DISPLAY);

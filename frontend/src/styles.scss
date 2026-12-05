@@ -902,6 +902,7 @@ body:has(.public-app) { background: #e8eff2; }
   min-width: 0; min-height: 44px; padding: 4px 6px; border-color: var(--line);
   color: var(--muted); font-size: .88rem; line-height: 1.2; overflow-wrap: anywhere;
 }
+.public-app:has(.sound-test-ready) .page-audio { visibility: hidden; }
 .page-audio .btn { min-height: 46px; font-size: clamp(15px, .9rem, 19px); padding: 4px 6px; }
 .page-audio .btn svg { width: 24px; height: 24px; flex: none; }
 .audio-button { grid-column: 1 / -1; background: #eaf5f7; color: var(--primary); border-color: var(--line); }
@@ -926,7 +927,52 @@ body:has(.public-app) { background: #e8eff2; }
 .public-app .tile__icon svg { width: 28px; height: 28px; }
 .public-app .tile__hint { line-height: 1.2; }
 .public-app .tile__label { min-inline-size: 0; overflow-wrap: anywhere; }
+/* The card and its speaker remain separate targets even in the same grid cell. */
+.choice-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.choice-cards > :only-child { grid-column: 1 / -1; }
+.choice-cards .choice-card {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0;
+  --choice-background: #e6f3f5;
+}
+.choice-cards .choice-card:nth-child(3n + 2) { --choice-background: #fbf0e2; }
+.choice-cards .choice-card:nth-child(3n + 3) { --choice-background: #faf2d9; }
+.public-app .choice-card .tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 132px;
+  padding: 14px 12px;
+  border-radius: 18px;
+  background: var(--choice-background);
+  text-align: center;
+}
+.public-app .choice-card:has(twc-card-sound:not([hidden])) .tile { padding-top: 54px; }
+.public-app .choice-card .tile__icon {
+  flex: none;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: #fff;
+}
+.public-app .choice-card .tile__icon svg { width: 44px; height: 44px; }
+.choice-card twc-card-sound { position: absolute; inset: 5px 5px auto auto; z-index: 1; }
+.choice-card .card-sound { background: #fff; }
+@media (max-width: 359px) {
+  .choice-cards { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 435px) {
+  html.text-xl .choice-cards { grid-template-columns: minmax(0, 1fr); }
+}
 .instruction-page { overflow-wrap: anywhere; }
+.instruction-context { color: var(--muted); font-size: .82rem; line-height: 1.3; }
+.public-app .instruction-page .instruction-context + h1 { margin-top: 4px; }
 .instruction-thumb { display: block; object-fit: contain; object-position: center; padding: 3px; }
 .card-sound { height: 100%; min-width: 48px; min-height: 48px; padding: 8px; background: #eaf5f7; border-color: var(--line); }
 .card-sound svg { width: 24px; height: 24px; }
@@ -1004,28 +1050,16 @@ body:has(.public-app) { background: #e8eff2; }
   .public-app .step-pictogram { block-size: clamp(66px, 14dvh, 112px); }
 }
 @media (max-height: 650px) {
-  .role-page .tile__hint { display: none; }
-  .role-page .tile__icon { width: 40px; height: 40px; flex-basis: 40px; }
+  .public-app:has(.instruction-page) .topbar {
+    --topbar-height: 72px;
+    --brand-width: 118px;
+  }
   .public-app .page { padding-block: 8px; }
   .public-app .image-slot { block-size: clamp(66px, 15dvh, 112px); }
   .public-app .instruction-page .image-slot { block-size: clamp(62px, 12dvh, 80px); }
   .public-actions .prominent { min-height: 50px; }
 }
 @media (max-height: 590px) {
-  .public-app .role-page { padding-bottom: 0; }
-  .public-app .role-page.stack > * + *, .public-app .audience-list.stack > * + * { margin-top: 6px; }
-  .public-app .role-page h1 { font-size: 1.3rem; }
-  .public-app .role-page .body-text { font-size: .92rem; line-height: 1.25; }
-  .public-app .role-page .tile { padding-block: 4px; }
-  .public-app .instruction-page h1 { font-size: 1.4rem; }
   .public-app .instruction-page .card { padding: 8px; }
-  html.text-xl .public-app .instruction-page h1 { font-size: 1rem; }
-  html.text-xl .public-app .instruction-page .step-count { font-size: .77rem; line-height: 1.2; }
-  html.text-xl .public-app .instruction-page h2 { font-size: 1.05rem; line-height: 1.15; }
-  html.text-xl .public-app .instruction-page .body-text { line-height: 1.25; }
-  html.text-xl .public-app .instruction-page .image-slot { block-size: 54px; }
-  html.text-xl .public-app .instruction-page.stack > * + * { margin-top: 5px; }
-}
-@media (max-width: 360px) {
-  .role-page .tile__chevron { display: none; }
+  .public-app .instruction-page.stack > * + * { margin-top: 6px; }
 }
