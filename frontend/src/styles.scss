@@ -160,6 +160,9 @@ a {
 }
 
 /* ---------- Кнопки ---------- */
+button, .btn, [role='button'], input:is([type='button'], [type='submit'], [type='reset'], [type='image']), summary {
+  cursor: pointer;
+}
 .btn {
   display: inline-flex;
   align-items: center;
@@ -173,14 +176,12 @@ a {
   font-weight: 600;
   font-size: 1rem;
   line-height: 1.3;
-  cursor: pointer;
   text-decoration: none;
   text-align: center;
   -webkit-tap-highlight-color: transparent;
 }
 .btn:disabled {
   opacity: 0.55;
-  cursor: not-allowed;
 }
 .btn--primary {
   background: var(--primary);
