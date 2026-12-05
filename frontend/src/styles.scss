@@ -962,6 +962,9 @@ body:has(.public-app) { background: #e8eff2; }
   background: #fff;
 }
 .public-app .choice-card .tile__icon:has(.instruction-thumb) {
+  inline-size: min(100%, clamp(104px, 30vw, 136px));
+  block-size: auto;
+  aspect-ratio: 1;
   border-radius: 12px;
   overflow: hidden;
 }
