@@ -15,14 +15,16 @@ type Stage = 'start' | 'card' | 'setup';
 @Component({
   imports: [NgOptimizedImage, Spoken, ReadCard, Picto, PreferencesControls, ActionDockTemplate],
   styles: `
-    :host { display: block; }
-    .sound-guide { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 4vw, 32px); margin-block: 20px; }
+    :host { display: block; block-size: 100%; }
+    .intro-page { display: flex; flex-direction: column; min-block-size: 100%; }
+    .sound-guide { flex: 1; display: flex; align-items: center; justify-content: center;
+      gap: clamp(12px, 4vw, 32px); padding-block: 8px; }
     .sound-guide img { inline-size: min(36%, clamp(72px, 19dvh, 132px)); block-size: auto; }
     .sound-guide svg { flex: none; inline-size: clamp(32px, 8vw, 58px); color: var(--primary); }
   `,
   template: `
     <div class="page stack" [class.page--scroll]="stage() === 'setup' || stage() === 'start'"
-      [class.intro-hint]="introHint()" [class.card-hint]="cardHint()">
+      [class.intro-page]="stage() === 'start'" [class.intro-hint]="introHint()" [class.card-hint]="cardHint()">
       @switch (stage()) {
         @case ('start') {
           <h1><twc-spoken text="Помощь шаг за шагом" recording="/kolibri/system-audio/intro-title.mp3" /></h1>
