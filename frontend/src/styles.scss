@@ -890,6 +890,7 @@ body:has(.public-app) { background: #e8eff2; }
   justify-content: center; min-height: 46px; gap: 3px; padding: 1px 3px;
   font-size: clamp(14px, .83rem, 18px); line-height: 1.2;
 }
+.public-app .navbar .nav-back:hover:not(:disabled) { background: transparent; }
 .public-app .navbar .btn svg { width: 20px; height: 20px; }
 .page-audio {
   grid-area: audio; position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
