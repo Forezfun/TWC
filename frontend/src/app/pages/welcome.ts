@@ -1,5 +1,5 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, DestroyRef, afterEveryRender, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, Injector, afterEveryRender, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NavState } from '../core/nav';
 import { Prefs } from '../core/prefs';
@@ -10,16 +10,17 @@ import { PreferencesControls } from '../ui/preferences';
 import { ReadCard } from '../ui/read-card';
 import { Spoken } from '../ui/spoken';
 
-type Stage = 'start' | 'card' | 'sound' | 'silent' | 'setup';
+type Stage = 'start' | 'card' | 'setup';
 
 @Component({
-  imports: [ NgOptimizedImage, Spoken, ReadCard, Picto, PreferencesControls, ActionDockTemplate],
+  imports: [NgOptimizedImage, Spoken, ReadCard, Picto, PreferencesControls, ActionDockTemplate],
   styles: `
+    :host { display: block; }
     .intro-pictogram { display: block; inline-size: min(100%, clamp(112px, 24dvh, 200px));
       block-size: auto; margin-inline: auto; }
-    .sound-guide { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 4vw, 32px); margin-block: 20px; }
-    .sound-guide img { inline-size: clamp(72px, 19dvh, 132px); block-size: auto; object-fit: contain; }
-    .sound-guide svg { flex: none; inline-size: clamp(32px, 8vw, 58px); color: var(--primary); }
+    .volume-pictogram { display: block; inline-size: min(100%, clamp(104px, 19dvh, 156px)); block-size: auto; margin-inline: auto; }
+    .volume-toggle { min-block-size: 44px; margin-inline: auto; display: flex; }
+    .skip-audio svg { flex: none; inline-size: 22px; block-size: 22px; }
   `,
   template: `
     <div class="page stack" [class.page--scroll]="stage() === 'setup' || stage() === 'start'"
@@ -27,11 +28,18 @@ type Stage = 'start' | 'card' | 'sound' | 'silent' | 'setup';
       @switch (stage()) {
         @case ('start') {
           <h1><twc-spoken text="Помощь шаг за шагом" recording="/kolibri/system-audio/intro-title.mp3" /></h1>
-          <p><twc-spoken text="Кнопка «Прослушать страницу» озвучивает эту страницу. Во время озвучки можно остановиться или начать сначала."
-            recording="/kolibri/system-audio/intro-play-page.mp3" /></p>
-          <img ngSrc="/kolibri/intro-help.png" width="500" height="500" priority class="intro-pictogram" alt="" />
-          @if (prefs.sound() && !prefs.onboarded()) {
-            <button type="button" class="btn btn--ghost btn--block" (click)="withoutAudio()">Продолжить без озвучки</button>
+          @if (showVolumeHelp()) {
+            <section #volumeHelp id="intro-volume-help" class="stack" tabindex="-1" aria-label="Как прибавить громкость">
+              <p><twc-spoken text="Если звук не слышно, прибавьте громкость на устройстве."
+                recording="/kolibri/system-audio/intro-sound-volume.mp3" /></p>
+              <img ngSrc="/kolibri/pictograms/phone-volume-up.png" width="1254" height="1254"
+                class="volume-pictogram" alt="Палец нажимает кнопку увеличения громкости на телефоне." />
+              <button type="button" class="btn btn--secondary btn--block" (click)="retryAudio()">Прослушать ещё раз</button>
+            </section>
+          } @else {
+            <p><twc-spoken text="Кнопка «Прослушать страницу» озвучивает эту страницу. Во время озвучки можно остановиться или начать сначала."
+              recording="/kolibri/system-audio/intro-play-page.mp3" /></p>
+            <img ngSrc="/kolibri/intro-help.png" width="500" height="500" priority class="intro-pictogram" alt="" />
           }
         }
         @case ('card') {
@@ -56,25 +64,6 @@ type Stage = 'start' | 'card' | 'sound' | 'silent' | 'setup';
           <p class="training-caption"><twc-spoken text="Динамик читает текст этой карточки."
             recording="/kolibri/system-audio/intro-card-explanation.mp3" /></p>
         }
-        @case ('sound') {
-          <h1><twc-spoken text="Слышно?" recording="/kolibri/system-audio/intro-sound-title.mp3" /></h1>
-          <p><twc-spoken text="Если звук не слышно, прибавьте громкость на устройстве."
-            recording="/kolibri/system-audio/intro-sound-volume.mp3" /></p>
-          <div class="sound-guide" role="img" aria-label="Звука нет. Увеличьте громкость на устройстве.">
-            <img ngSrc="/kolibri/pictograms/arasaac/38214.png" width="300" height="300" alt="" />
-            <svg viewBox="0 0 64 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16h52M44 4l12 12-12 12" /></svg>
-            <img ngSrc="/kolibri/pictograms/phone-volume-up.png" width="1254" height="1254" alt="" />
-          </div>
-          @if (!prefs.onboarded()) {
-            <button type="button" class="btn btn--ghost btn--block" (click)="withoutAudio()">Продолжить без озвучки</button>
-          }
-        }
-        @case ('silent') {
-          <div class="notice-window" role="status">
-            <h1><twc-spoken text="Озвучка выключена" /></h1>
-            <p><twc-spoken text="Её можно включить в настройках в любой момент." /></p>
-          </div>
-        }
         @case ('setup') {
           <h1><twc-spoken text="Настройте «Колибри»" recording="/kolibri/system-audio/intro-setup-title.mp3" /></h1>
           <p><twc-spoken text="Выберите, как вам удобнее пользоваться помощником."
@@ -83,19 +72,27 @@ type Stage = 'start' | 'card' | 'sound' | 'silent' | 'setup';
         }
       }
     </div>
+    <ng-template twcActions="support">
+      @if (stage() === 'start' && prefs.sound() && triedAudio()) {
+        <button type="button" class="btn btn--ghost volume-toggle" [attr.aria-expanded]="showVolumeHelp()"
+          [attr.aria-controls]="showVolumeHelp() ? 'intro-volume-help' : null" (click)="toggleVolumeHelp()">Не слышно?</button>
+      }
+    </ng-template>
     <ng-template twcActions>
       @switch (stage()) {
         @case ('start') {
-          <button type="button" class="btn btn--primary btn--block" (click)="go(prefs.sound() ? 'sound' : 'silent')"><twc-spoken text="Дальше" systemButton /></button>
+          <button type="button" class="btn btn--secondary btn--block skip-audio" (click)="withoutAudio()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 10v4h4l5 4V6l-5 4zM16 9l6 6m0-6-6 6" />
+            </svg>
+            Продолжить без озвучки
+          </button>
+          @if (prefs.sound() && triedAudio()) {
+            <button type="button" class="btn btn--primary btn--block" (click)="go('card')"><twc-spoken text="Дальше" systemButton /></button>
+          }
         }
         @case ('card') {
           <button type="button" class="btn btn--primary btn--block" (click)="continueToSetup()"><twc-spoken text="Дальше" systemButton /></button>
-        }
-        @case ('sound') {
-          <button type="button" class="btn btn--primary btn--block" (click)="go('card')"><twc-spoken text="Да, слышно" systemButton /></button>
-        }
-        @case ('silent') {
-          <button type="button" class="btn btn--primary btn--block" (click)="continueToSetup()"><twc-spoken text="Продолжить" systemButton /></button>
         }
         @case ('setup') {
           <button type="button" class="btn btn--primary btn--block" (click)="finish()"><twc-spoken text="Готово" systemButton /></button>
@@ -111,14 +108,17 @@ export class Welcome {
   private readonly nav = inject(NavState);
   private readonly speech = inject(Speech);
   private readonly route = inject(ActivatedRoute);
-  private readonly quietFrom = signal<Stage>('start');
-  private readonly setupFrom = signal<Stage>('sound');
+  private readonly injector = inject(Injector);
+  private readonly volumeHelp = viewChild<ElementRef<HTMLElement>>('volumeHelp');
+  private setupFrom: 'start' | 'card' = 'start';
+  protected readonly triedAudio = signal(false);
+  protected readonly showVolumeHelp = signal(false);
   private readonly hintTaken = signal(false);
   private readonly awaitingPage = signal(false);
-  private introRead = false;
+  private lastPageRequest = this.speech.pageRequestCount();
 
   protected readonly introHint = computed(() => this.stage() === 'start' && this.prefs.sound()
-    && !this.speech.playing() && !this.hintTaken());
+    && !this.speech.playing() && !this.triedAudio());
   protected readonly cardHint = computed(() => this.stage() === 'card' && this.prefs.sound()
     && !this.awaitingPage() && !this.speech.playing() && !this.hintTaken());
 
@@ -127,22 +127,19 @@ export class Welcome {
       const stage = this.stage();
       if (stage === 'start') return;
       const back = () => {
-        const previous: Record<Exclude<Stage, 'start'>, Stage> = {
-          card: 'sound', sound: 'start', silent: this.quietFrom(), setup: this.setupFrom(),
-        };
-        this.go(previous[stage], false);
+        this.go(stage === 'card' ? 'start' : this.setupFrom, false);
       };
       this.nav.backAction.set(back);
       cleanup(() => { if (this.nav.backAction() === back) this.nav.backAction.set(null); });
     });
     effect(() => {
-      if (!this.speech.playing()) return;
-      if (this.stage() === 'start' && this.speech.scope() === 'page') {
-        this.introRead = true;
-        this.hintTaken.set(true);
-      } else if (this.stage() === 'card' && this.speech.scope() === 'card') {
-        this.hintTaken.set(true);
-      }
+      const request = this.speech.pageRequestCount();
+      if (request === this.lastPageRequest) return;
+      this.lastPageRequest = request;
+      if (untracked(this.stage) === 'start') this.triedAudio.set(true);
+    });
+    effect(() => {
+      if (this.stage() === 'card' && this.speech.scope() === 'card') this.hintTaken.set(true);
     });
     afterEveryRender(() => {
       if (this.awaitingPage()) {
@@ -160,19 +157,29 @@ export class Welcome {
 
   protected go(stage: Stage, auto = true): void {
     const previous = this.stage();
-    if (stage === 'setup') this.setupFrom.set(previous);
+    if (stage === 'setup' && previous !== 'setup') this.setupFrom = previous;
     this.speech.stop();
     this.hintTaken.set(false);
-    this.awaitingPage.set(stage === 'card' && auto && previous === 'sound' && this.introRead && this.prefs.sound());
+    this.awaitingPage.set(stage === 'card' && auto && this.triedAudio() && this.prefs.sound());
     this.stage.set(stage);
-    if (stage === 'start') this.introRead = false;
+    if (stage !== 'start') this.showVolumeHelp.set(false);
+  }
+
+  protected toggleVolumeHelp(): void {
+    this.speech.stop();
+    this.showVolumeHelp.update((visible) => !visible);
+    if (this.showVolumeHelp()) {
+      afterNextRender(() => this.volumeHelp()?.nativeElement.focus(), { injector: this.injector });
+    }
+  }
+
+  protected retryAudio(): void {
+    this.speech.playPage();
   }
 
   protected withoutAudio(): void {
-    if (this.prefs.onboarded()) return;
-    this.quietFrom.set(this.stage());
     this.prefs.sound.set(false);
-    this.go('silent');
+    this.go('setup');
   }
 
   protected continueToSetup(): void {

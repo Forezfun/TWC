@@ -39,6 +39,8 @@ export class Speech {
   readonly scope = signal<SpeechScope | null>(null);
   readonly cursor = signal<Cursor | null>(null);
   readonly message = signal('');
+  private readonly pageRequests = signal(0);
+  readonly pageRequestCount = this.pageRequests.asReadonly();
   readonly playing = computed(() => this.speaking() !== null);
 
   constructor() {
@@ -57,6 +59,7 @@ export class Speech {
   }
 
   playPage(): boolean {
+    this.pageRequests.update((count) => count + 1);
     const elements = this.document.querySelectorAll<HTMLElement>('main [data-read], .scenario-support [data-read], .public-actions [data-read]');
     return this.play(Array.from(elements).filter((element) =>
       !element.closest('[data-card-only]') && (element.checkVisibility?.() ?? true)).map((element) => ({
