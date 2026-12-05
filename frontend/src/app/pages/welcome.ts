@@ -1,5 +1,5 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, ElementRef, Injector, afterEveryRender, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, afterEveryRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NavState } from '../core/nav';
 import { Prefs } from '../core/prefs';
@@ -16,11 +16,9 @@ type Stage = 'start' | 'card' | 'setup';
   imports: [NgOptimizedImage, Spoken, ReadCard, Picto, PreferencesControls, ActionDockTemplate],
   styles: `
     :host { display: block; }
-    .intro-pictogram { display: block; inline-size: min(100%, clamp(112px, 24dvh, 200px));
-      block-size: auto; margin-inline: auto; }
-    .volume-pictogram { display: block; inline-size: min(100%, clamp(104px, 19dvh, 156px)); block-size: auto; margin-inline: auto; }
-    .volume-toggle { min-block-size: 44px; margin-inline: auto; display: flex; }
-    .skip-audio svg { flex: none; inline-size: 22px; block-size: 22px; }
+    .sound-guide { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 4vw, 32px); margin-block: 20px; }
+    .sound-guide img { inline-size: min(36%, clamp(72px, 19dvh, 132px)); block-size: auto; }
+    .sound-guide svg { flex: none; inline-size: clamp(32px, 8vw, 58px); color: var(--primary); }
   `,
   template: `
     <div class="page stack" [class.page--scroll]="stage() === 'setup' || stage() === 'start'"
@@ -28,19 +26,13 @@ type Stage = 'start' | 'card' | 'setup';
       @switch (stage()) {
         @case ('start') {
           <h1><twc-spoken text="Помощь шаг за шагом" recording="/kolibri/system-audio/intro-title.mp3" /></h1>
-          @if (showVolumeHelp()) {
-            <section #volumeHelp id="intro-volume-help" class="stack" tabindex="-1" aria-label="Как прибавить громкость">
-              <p><twc-spoken text="Если звук не слышно, прибавьте громкость на устройстве."
-                recording="/kolibri/system-audio/intro-sound-volume.mp3" /></p>
-              <img ngSrc="/kolibri/pictograms/phone-volume-up.png" width="1254" height="1254"
-                class="volume-pictogram" alt="Палец нажимает кнопку увеличения громкости на телефоне." />
-              <button type="button" class="btn btn--secondary btn--block" (click)="retryAudio()">Прослушать ещё раз</button>
-            </section>
-          } @else {
-            <p><twc-spoken text="Кнопка «Прослушать страницу» озвучивает эту страницу. Во время озвучки можно остановиться или начать сначала."
-              recording="/kolibri/system-audio/intro-play-page.mp3" /></p>
-            <img ngSrc="/kolibri/intro-help.png" width="500" height="500" priority class="intro-pictogram" alt="" />
-          }
+          <p><twc-spoken text="Кнопка «Прослушать страницу» озвучивает эту страницу. Во время озвучки можно остановиться или начать сначала."
+            recording="/kolibri/system-audio/intro-play-page.mp3" /></p>
+          <div class="sound-guide" role="img" aria-label="Если звук не слышно, увеличьте громкость на телефоне.">
+            <img ngSrc="/kolibri/pictograms/arasaac/38214.png" width="300" height="300" priority alt="" />
+            <svg viewBox="0 0 64 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16h52M44 4l12 12-12 12" /></svg>
+            <img ngSrc="/kolibri/pictograms/phone-volume-up.png" width="1254" height="1254" priority alt="" />
+          </div>
         }
         @case ('card') {
           <div class="training-caption">
@@ -72,24 +64,10 @@ type Stage = 'start' | 'card' | 'setup';
         }
       }
     </div>
-    <ng-template twcActions="support">
-      @if (stage() === 'start' && prefs.sound() && triedAudio()) {
-        <button type="button" class="btn btn--ghost volume-toggle" [attr.aria-expanded]="showVolumeHelp()"
-          [attr.aria-controls]="showVolumeHelp() ? 'intro-volume-help' : null" (click)="toggleVolumeHelp()">Не слышно?</button>
-      }
-    </ng-template>
     <ng-template twcActions>
       @switch (stage()) {
         @case ('start') {
-          <button type="button" class="btn btn--secondary btn--block skip-audio" (click)="withoutAudio()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 10v4h4l5 4V6l-5 4zM16 9l6 6m0-6-6 6" />
-            </svg>
-            Продолжить без озвучки
-          </button>
-          @if (prefs.sound() && triedAudio()) {
-            <button type="button" class="btn btn--primary btn--block" (click)="go('card')"><twc-spoken text="Дальше" systemButton /></button>
-          }
+          <button type="button" class="btn btn--primary btn--block" (click)="go(prefs.sound() ? 'card' : 'setup')"><twc-spoken text="Дальше" systemButton /></button>
         }
         @case ('card') {
           <button type="button" class="btn btn--primary btn--block" (click)="continueToSetup()"><twc-spoken text="Дальше" systemButton /></button>
@@ -108,11 +86,8 @@ export class Welcome {
   private readonly nav = inject(NavState);
   private readonly speech = inject(Speech);
   private readonly route = inject(ActivatedRoute);
-  private readonly injector = inject(Injector);
-  private readonly volumeHelp = viewChild<ElementRef<HTMLElement>>('volumeHelp');
   private setupFrom: 'start' | 'card' = 'start';
-  protected readonly triedAudio = signal(false);
-  protected readonly showVolumeHelp = signal(false);
+  private readonly triedAudio = signal(false);
   private readonly hintTaken = signal(false);
   private readonly awaitingPage = signal(false);
   private lastPageRequest = this.speech.pageRequestCount();
@@ -162,24 +137,6 @@ export class Welcome {
     this.hintTaken.set(false);
     this.awaitingPage.set(stage === 'card' && auto && this.triedAudio() && this.prefs.sound());
     this.stage.set(stage);
-    if (stage !== 'start') this.showVolumeHelp.set(false);
-  }
-
-  protected toggleVolumeHelp(): void {
-    this.speech.stop();
-    this.showVolumeHelp.update((visible) => !visible);
-    if (this.showVolumeHelp()) {
-      afterNextRender(() => this.volumeHelp()?.nativeElement.focus(), { injector: this.injector });
-    }
-  }
-
-  protected retryAudio(): void {
-    this.speech.playPage();
-  }
-
-  protected withoutAudio(): void {
-    this.prefs.sound.set(false);
-    this.go('setup');
   }
 
   protected continueToSetup(): void {

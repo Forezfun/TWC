@@ -3,7 +3,6 @@ import { provideRouter, Router } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { App } from '../app';
 import { Prefs } from '../core/prefs';
-import { Speech } from '../core/speech';
 import { Welcome } from './welcome';
 
 async function openIntro() {
@@ -30,36 +29,24 @@ async function openIntro() {
   return { button, click, prefs, host };
 }
 
-it('opens audio troubleshooting on demand and continues straight to the card practice', async () => {
+it('shows the volume pictograms immediately and lets the user continue without trying audio', async () => {
   const { button, click, host } = await openIntro();
-  const speech = TestBed.inject(Speech);
   expect(host.querySelector('h1')?.textContent?.trim()).toBe('Помощь шаг за шагом');
-  expect(button('Продолжить без озвучки')).toBeTruthy();
+  expect(host.querySelectorAll('.sound-guide img')).toHaveLength(2);
+  expect(button('Продолжить без озвучки')).toBeUndefined();
   expect(button('Не слышно?')).toBeUndefined();
-  expect(button('Дальше')).toBeUndefined();
+  expect(button('Прослушать страницу')).toBeTruthy();
 
-  click('Прослушать страницу');
-  expect(button('Не слышно?')).toBeTruthy();
-  expect(host.querySelector('h1')?.textContent?.trim()).toBe('Помощь шаг за шагом');
-  click('Не слышно?');
-  expect(host.querySelector('#intro-volume-help img')).toBeTruthy();
-  const firstAttempt = speech.pageRequestCount();
-  click('Прослушать ещё раз');
-  expect(speech.pageRequestCount()).toBe(firstAttempt + 1);
   click('Дальше');
   expect(host.querySelector('h1')?.textContent?.trim()).toBe('Послушайте одну карточку');
-  expect(button('Не слышно?')).toBeUndefined();
   click('Дальше');
   expect(host.querySelector('h1')?.textContent?.trim()).toBe('Настройте «Колибри»');
 });
 
-it('skips directly to settings with sound off without attempting playback', async () => {
+it('goes directly to settings when sound is already off', async () => {
   const { button, click, host, prefs } = await openIntro();
-  const speech = TestBed.inject(Speech);
-  const requests = speech.pageRequestCount();
-  click('Продолжить без озвучки');
-  expect(prefs.sound()).toBe(false);
-  expect(speech.pageRequestCount()).toBe(requests);
+  prefs.sound.set(false);
+  click('Дальше');
   expect(host.querySelector('h1')?.textContent?.trim()).toBe('Настройте «Колибри»');
   expect(button('Выключена')?.getAttribute('aria-pressed')).toBe('true');
 });
