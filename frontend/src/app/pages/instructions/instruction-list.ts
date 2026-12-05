@@ -37,7 +37,7 @@ import { Spoken } from '../../ui/spoken';
         <div class="choice-cards">
           @for (item of instructions.value(); track item.id) {
             <div class="sound-card choice-card">
-              <a class="tile" [routerLink]="['/instructions', item.id]" [queryParams]="backParams()">
+              <a class="tile" [style.--choice-background]="item.background_color" [style.--choice-text]="contrastingText(item.background_color)" [routerLink]="['/instructions', item.id]" [queryParams]="backParams()">
                 <span class="tile__icon">
                   @if (item.image_url) {
                     <img class="instruction-thumb" [ngSrc]="item.image_url" alt="" fill />
@@ -59,7 +59,7 @@ import { Spoken } from '../../ui/spoken';
         <div class="choice-cards">
           @for (topic of topics.value(); track topic.id) {
             <div class="sound-card choice-card">
-              <a class="tile" [routerLink]="audience() ? ['/', audience(), topic.id] : ['/instructions']"
+              <a class="tile" [style.--choice-background]="topic.background_color" [style.--choice-text]="contrastingText(topic.background_color)" [routerLink]="audience() ? ['/', audience(), topic.id] : ['/instructions']"
                 [queryParams]="audience() ? {} : { topic: topic.id }">
                 <span class="tile__icon">
                   @if (topic.icon_url; as icon) { <twc-pictogram-thumbnail [url]="icon" [size]="44" /> }
@@ -102,6 +102,16 @@ export class InstructionList {
     : undefined);
   protected readonly backParams = computed(() => ({ audience: this.audience(), topic: this.topicId() }));
   protected readonly symbol = pictoFor;
+
+  protected contrastingText(color?: string | null): string | null {
+    if (!color) return null;
+    const channels = [1, 3, 5].map((offset) => {
+      const value = Number.parseInt(color.slice(offset, offset + 2), 16) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    const [red, green, blue] = channels;
+    return red * 0.2126 + green * 0.7152 + blue * 0.0722 > 0.179 ? '#000000' : '#ffffff';
+  }
 
   constructor() {
     const nav = inject(NavState);

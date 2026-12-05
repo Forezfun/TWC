@@ -37,6 +37,7 @@ export function stepTitleAudio(step: InstructionStep | undefined) {
 }
 
 export interface InstructionInput {
+  background_color?: string | null;
   title: string;
   description: string;
   title_audio_url?: string | null;
@@ -54,7 +55,7 @@ export interface Instruction extends InstructionInput {
   updated_at: string;
 }
 
-export type InstructionSummary = Pick<Instruction, 'id' | 'title' | 'description' | 'audience' | 'title_audio_url' | 'description_audio_url'> & {
+export type InstructionSummary = Pick<Instruction, 'id' | 'title' | 'description' | 'audience' | 'title_audio_url' | 'description_audio_url' | 'background_color'> & {
   image_url: string | null;
 };
 
@@ -64,6 +65,7 @@ export interface InstructionTopic {
   description: string;
   title_audio_url?: string | null;
   icon_url?: string | null;
+  background_color?: string | null;
 }
 
 export interface InstructionIssue {

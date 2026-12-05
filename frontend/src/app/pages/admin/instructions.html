@@ -11,6 +11,8 @@
       <label class="field"><span>Короткое описание</span>
         <input class="input" maxlength="160" [value]="topic.description" (input)="updateTopic({ description: $event.target.value })" />
       </label>
+      <twc-card-color-picker class="span2" [value]="topic.background_color ?? null"
+        (changed)="updateTopic({ background_color: $event })" />
       <div class="span2">
         <ng-container [ngTemplateOutlet]="audioControls" [ngTemplateOutletContext]="{
           label: 'названия темы', text: topic.title,
@@ -74,6 +76,8 @@
     <details class="scenario-details" [open]="!selectedId()">
       <summary>Настройки сценария</summary>
       <fieldset class="editor-fields form-grid" [disabled]="busy()">
+        <twc-card-color-picker class="span2" [value]="item.background_color ?? null"
+          (changed)="update({ background_color: $event })" />
         <div class="stack span2">
           <label class="field"><span>Название сценария</span>
             <input class="input" data-draft-text maxlength="120" [value]="item.title" (input)="update({ title: $event.target.value }, 'scenario-title')" />

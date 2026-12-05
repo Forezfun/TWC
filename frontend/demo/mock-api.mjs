@@ -92,11 +92,13 @@ function makeStore(path) {
   };
 }
 
+const validCardColor = (value) => value == null || typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+
 function validInstruction(value) {
   const target = (v) => v === null || typeof v === 'string';
   const short = (v, limit) => typeof v === 'string' && v.length <= limit;
   const media = (v) => v === null || short(v, 2048) && /^(https?:\/\/|\/(?!\/))/.test(v);
-  return value && short(value.title, 120) && short(value.description, 500)
+  return value && validCardColor(value.background_color) && short(value.title, 120) && short(value.description, 500)
     && media(value.title_audio_url ?? null) && media(value.description_audio_url ?? null)
     && typeof value.is_published === 'boolean'
     && (value.topic_id === null || Number.isSafeInteger(value.topic_id))
@@ -271,8 +273,8 @@ export function createMockApi(dataFile) {
   });
   app.get('/api/instructions', (req, res) => res.json(published(req.query.audience)
     .filter((i) => req.query.topic_id === undefined || i.topic_id === Number(req.query.topic_id))
-    .map(({ id, title, description, title_audio_url, description_audio_url, audience, steps, start_step_id }) => ({
-      id, title, description, title_audio_url, description_audio_url, audience,
+    .map(({ id, title, description, title_audio_url, description_audio_url, background_color, audience, steps, start_step_id }) => ({
+      id, title, description, title_audio_url, description_audio_url, background_color, audience,
       image_url: steps.find((step) => step.id === start_step_id)?.image_url ?? null,
     }))));
   app.get('/api/instructions/:id', (req, res) => {
@@ -461,17 +463,19 @@ export function createMockApi(dataFile) {
     const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
     const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
     const title_audio_url = req.body?.title_audio_url ?? null;
+    const background_color = Object.hasOwn(req.body ?? {}, 'background_color')
+      ? req.body.background_color : existing?.background_color ?? null;
     const icon_url = Object.hasOwn(req.body ?? {}, 'icon_url') ? req.body.icon_url : existing?.icon_url ?? null;
     const validMedia = (url) => url === null || (typeof url === 'string'
       && url.length <= 2048 && /^(https?:\/\/|\/(?!\/))/.test(url));
     if (!title || title.length > 80 || description.length > 160
-        || !validMedia(title_audio_url) || !validMedia(icon_url)) {
+        || !validMedia(title_audio_url) || !validMedia(icon_url) || !validCardColor(background_color)) {
       return error(res, 422, 'Проверьте название, описание и файлы темы.');
     }
     if (store.topics.some((topic) => topic.id !== existing?.id && topic.title.toLowerCase() === title.toLowerCase())) {
       return error(res, 409, 'Тема с таким названием уже есть.');
     }
-    const fields = { title, description, title_audio_url, icon_url };
+    const fields = { title, description, title_audio_url, icon_url, background_color };
     const topic = existing ? Object.assign(existing, fields) : { id: allocate(store, 'topics'), ...fields };
     if (!existing) store.topics.push(topic);
     save();
@@ -497,6 +501,7 @@ export function createMockApi(dataFile) {
     const { title, description, audience, topic_id, is_published, start_step_id, steps } = i;
     const now = timestamp();
     const value = {
+      background_color: i.background_color === undefined ? existing?.background_color ?? null : i.background_color,
       id: existing?.id ?? allocate(store, 'instructions'), title, description, audience, topic_id,
       title_audio_url: i.title_audio_url === undefined ? existing?.title_audio_url ?? null : i.title_audio_url,
       description_audio_url: i.description_audio_url === undefined ? existing?.description_audio_url ?? null : i.description_audio_url,

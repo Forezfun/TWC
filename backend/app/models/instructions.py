@@ -12,6 +12,7 @@ class InstructionTopic(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(80))
     title_key: Mapped[str] = mapped_column(String(160), unique=True)
+    background_color: Mapped[str | None] = mapped_column(String(7))
     description: Mapped[str] = mapped_column(String(160))
     title_audio_url: Mapped[str | None] = mapped_column(String(2048))
     icon_url: Mapped[str | None] = mapped_column(String(2048))
@@ -22,6 +23,7 @@ class Instruction(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(120))
+    background_color: Mapped[str | None] = mapped_column(String(7))
     description: Mapped[str] = mapped_column(String(500))
     title_audio_url: Mapped[str | None] = mapped_column(String(2048))
     description_audio_url: Mapped[str | None] = mapped_column(String(2048))

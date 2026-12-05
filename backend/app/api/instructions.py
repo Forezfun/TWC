@@ -32,7 +32,11 @@ media_types = {
 }
 
 
+CardColor = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
+
+
 class TopicInput(BaseModel):
+    background_color: CardColor | None = None
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
     title_audio_url: MediaUrl | None = None
@@ -65,6 +69,7 @@ class Step(BaseModel):
 
 
 class InstructionInput(BaseModel):
+    background_color: CardColor | None = None
     title: str = Field(max_length=120)
     description: str = Field(max_length=500)
     title_audio_url: MediaUrl | None = None
@@ -168,6 +173,7 @@ async def list_public(
             "title": i.title,
             "description": i.description,
             "audience": i.audience,
+            "background_color": i.background_color,
             "title_audio_url": i.title_audio_url,
             "description_audio_url": i.description_audio_url,
             "image_url": next(
@@ -221,6 +227,8 @@ async def update_topic(topic_id: int, payload: TopicInput, session: Session):
     row.title_audio_url = payload.title_audio_url
     if "icon_url" in payload.model_fields_set:
         row.icon_url = payload.icon_url
+    if "background_color" in payload.model_fields_set:
+        row.background_color = payload.background_color
     return await save_topic(row, session)
 
 
@@ -258,6 +266,8 @@ async def save_instruction(payload: InstructionInput, session: Session, row: Ins
         raise HTTPException(422, "Выберите существующую тему")
     validate_graph(payload)
     values = payload.model_dump()
+    if "background_color" not in payload.model_fields_set:
+        values.pop("background_color")
     values["steps"] = [
         {
             key: value

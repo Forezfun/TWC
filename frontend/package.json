@@ -23,6 +23,7 @@
     "@angular/router": "^22.2.0",
     "@angular/ssr": "^22.2.3",
     "@huggingface/transformers": "3.8.1",
+    "@jaames/iro": "^5.5.2",
     "express": "^5.1.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"

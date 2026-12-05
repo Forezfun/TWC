@@ -17,6 +17,7 @@ import { layoutGraph } from './instruction-graph';
 import { PictogramPages } from './pictogram-pages';
 import { pictogramSearch } from './pictogram-search';
 import { MicrophoneDialog } from './microphone-dialog';
+import { CardColorPicker } from './card-color-picker';
 import { AudioPreview } from './audio-preview';
 
 type ScenarioMediaSlot = { scope: 'scenario'; field: 'title_audio_url' | 'description_audio_url' };
@@ -33,7 +34,7 @@ function newStep(): InstructionStep {
 }
 
 @Component({
-  imports: [RouterLink, NgTemplateOutlet, FormsModule, ArasaacCredit, PictogramPages, PictogramThumbnail, MicrophoneDialog, AudioPreview],
+  imports: [RouterLink, NgTemplateOutlet, FormsModule, ArasaacCredit, PictogramPages, PictogramThumbnail, MicrophoneDialog, AudioPreview, CardColorPicker],
   templateUrl: './instructions.html',
   styleUrl: './instructions.scss',
   host: { '(window:keydown)': 'historyKey($event)', '(focusout)': 'finishTyping()' },
@@ -145,9 +146,9 @@ export class AdminInstructions {
   protected saveTopic(): void {
     const topic = this.topicDraft();
     if (this.busy() || !topic || !topic.title.trim()) return;
-    const { id, title, description, title_audio_url, icon_url } = topic;
+    const { id, title, description, title_audio_url, icon_url, background_color } = topic;
     this.busy.set(true);
-    this.api.saveTopic({ title: title.trim(), description: description.trim(), title_audio_url, icon_url }, id).subscribe({
+    this.api.saveTopic({ title: title.trim(), description: description.trim(), title_audio_url, icon_url, background_color }, id).subscribe({
       next: (saved) => {
         this.topics.reload();
         if (id === undefined) {
@@ -470,6 +471,7 @@ export class AdminInstructions {
     const value: InstructionInput = {
       title: item.title.trim(), description: item.description.trim(), is_published: publish,
       title_audio_url: item.title_audio_url ?? null, description_audio_url: item.description_audio_url ?? null,
+      background_color: item.background_color ?? null,
       audience: item.audience, topic_id: item.topic_id, start_step_id: item.start_step_id, steps: item.steps,
     };
     if (publish && checkInstruction(value).length) {

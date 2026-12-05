@@ -952,9 +952,11 @@ body:has(.public-app) { background: #e8eff2; }
   padding: 14px 12px;
   border-radius: 18px;
   background: var(--choice-background);
+  color: var(--choice-text, var(--text));
   text-align: center;
 }
 .public-app .choice-card:has(twc-card-sound:not([hidden])) .tile { padding-top: 54px; }
+.public-app .choice-card .tile__hint { color: var(--choice-text, var(--muted)); }
 .public-app .choice-card .tile__icon {
   flex: none;
   width: 68px;
