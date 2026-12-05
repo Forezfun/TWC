@@ -1019,7 +1019,7 @@ body:has(.public-app) { background: #e8eff2; }
   flex: 1 0 auto;
   block-size: auto;
   min-block-size: 72px;
-  max-block-size: 276px;
+  max-block-size: 218px;
   background: var(--card);
 }
 .instruction-photo {
@@ -1030,7 +1030,7 @@ body:has(.public-app) { background: #e8eff2; }
   max-block-size: calc(100% - 20px);
   border-radius: 12px;
 }
-.step-pictogram .instruction-photo { max-inline-size: min(256px, calc(100% - 20px)); }
+.step-pictogram .instruction-photo { max-inline-size: min(198px, calc(100% - 20px)); }
 .choice-pictogram { flex: none; object-fit: contain; background: var(--card); border-radius: 4px; }
 .public-app .instruction-page.stack > * + *, .public-app .instruction-page .stack > * + * { margin-top: 8px; }
 .instruction-progress { height: 12px; overflow: hidden; border: 1px solid #a2b9bf; border-radius: 8px; background: #e7eef0; }
