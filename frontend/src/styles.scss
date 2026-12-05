@@ -977,7 +977,13 @@ body:has(.public-app) { background: #e8eff2; }
 @media (max-width: 435px) {
   html.text-xl .choice-cards { grid-template-columns: minmax(0, 1fr); }
 }
-.instruction-page { overflow-wrap: anywhere; }
+.instruction-page {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100%;
+  overflow-wrap: anywhere;
+}
+.instruction-page > * { flex-shrink: 0; }
 .instruction-thumb { display: block; object-fit: contain; object-position: center; border-radius: 12px; }
 .card-sound { height: 100%; min-width: 48px; min-height: 48px; padding: 8px; background: #eaf5f7; border-color: var(--line); }
 .card-sound svg { width: 24px; height: 24px; }
@@ -1009,7 +1015,12 @@ body:has(.public-app) { background: #e8eff2; }
 }
 .pref-group .btn[aria-pressed='true']::after { visibility: visible; }
 .image-slot { position: relative; inline-size: 100%; block-size: clamp(72px, 19dvh, 203px); overflow: hidden; border-radius: 14px; }
-.step-pictogram { background: var(--card); }
+.instruction-page .step-pictogram {
+  flex: 1 0 auto;
+  block-size: auto;
+  min-block-size: 72px;
+  background: var(--card);
+}
 .instruction-photo {
   position: absolute;
   inset: 0;
@@ -1056,7 +1067,6 @@ body:has(.public-app) { background: #e8eff2; }
 @media (max-width: 435px) {
   .public-app .page, .public-app .topbar__inner, .public-actions, .scenario-support, .page-audio { padding-inline: 12px; }
   .public-actions .btn { font-size: clamp(16px, .88rem, 20px); }
-  .public-app .step-pictogram { block-size: clamp(66px, 14dvh, 112px); }
 }
 @media (max-height: 650px) {
   .public-app:has(.instruction-page) .topbar {
@@ -1065,7 +1075,7 @@ body:has(.public-app) { background: #e8eff2; }
   }
   .public-app .page { padding-block: 8px; }
   .public-app .image-slot { block-size: clamp(66px, 15dvh, 112px); }
-  .public-app .instruction-page .image-slot { block-size: clamp(62px, 12dvh, 80px); }
+  .public-app .instruction-page .image-slot:not(.step-pictogram) { block-size: clamp(62px, 12dvh, 80px); }
   .public-actions .prominent { min-height: 50px; }
 }
 @media (max-height: 590px) {
