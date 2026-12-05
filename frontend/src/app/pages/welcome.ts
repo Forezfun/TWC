@@ -69,7 +69,17 @@ type Stage = 'start' | 'card' | 'setup';
     <ng-template twcActions>
       @switch (stage()) {
         @case ('start') {
-          <button type="button" class="btn btn--primary btn--block" (click)="go(prefs.sound() ? 'card' : 'setup')"><twc-spoken text="Дальше" systemButton /></button>
+          @if (prefs.sound() && !triedAudio()) {
+            <button type="button" class="btn btn--secondary btn--block" (click)="withoutAudio()">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 10v4h4l5 4V6l-5 4zM16 9l6 6m0-6-6 6" />
+              </svg>
+              Продолжить без озвучки
+            </button>
+          } @else {
+            <button type="button" class="btn btn--primary btn--block" (click)="go(prefs.sound() ? 'card' : 'setup')"><twc-spoken text="Дальше" systemButton /></button>
+          }
         }
         @case ('card') {
           <button type="button" class="btn btn--primary btn--block" (click)="continueToSetup()"><twc-spoken text="Дальше" systemButton /></button>
@@ -89,7 +99,7 @@ export class Welcome {
   private readonly speech = inject(Speech);
   private readonly route = inject(ActivatedRoute);
   private setupFrom: 'start' | 'card' = 'start';
-  private readonly triedAudio = signal(false);
+  protected readonly triedAudio = signal(false);
   private readonly hintTaken = signal(false);
   private readonly awaitingPage = signal(false);
   private lastPageRequest = this.speech.pageRequestCount();
@@ -139,6 +149,11 @@ export class Welcome {
     this.hintTaken.set(false);
     this.awaitingPage.set(stage === 'card' && auto && this.triedAudio() && this.prefs.sound());
     this.stage.set(stage);
+  }
+
+  protected withoutAudio(): void {
+    this.prefs.sound.set(false);
+    this.go('setup');
   }
 
   protected continueToSetup(): void {

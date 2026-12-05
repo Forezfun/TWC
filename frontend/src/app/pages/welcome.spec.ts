@@ -29,24 +29,27 @@ async function openIntro() {
   return { button, click, prefs, host };
 }
 
-it('shows the volume pictograms immediately and lets the user continue without trying audio', async () => {
+it('shows the skip button until page audio starts, then offers card practice', async () => {
   const { button, click, host } = await openIntro();
   expect(host.querySelector('h1')?.textContent?.trim()).toBe('Помощь шаг за шагом');
   expect(host.querySelectorAll('.sound-guide img')).toHaveLength(2);
-  expect(button('Продолжить без озвучки')).toBeUndefined();
+  expect(button('Продолжить без озвучки')).toBeTruthy();
+  expect(button('Дальше')).toBeUndefined();
   expect(button('Не слышно?')).toBeUndefined();
   expect(button('Прослушать страницу')).toBeTruthy();
 
+  click('Прослушать страницу');
+  expect(button('Продолжить без озвучки')).toBeUndefined();
   click('Дальше');
   expect(host.querySelector('h1')?.textContent?.trim()).toBe('Послушайте одну карточку');
   click('Дальше');
   expect(host.querySelector('h1')?.textContent?.trim()).toBe('Настройте «Колибри»');
 });
 
-it('goes directly to settings when sound is already off', async () => {
+it('continues directly to settings with sound off when the user skips', async () => {
   const { button, click, host, prefs } = await openIntro();
-  prefs.sound.set(false);
-  click('Дальше');
+  click('Продолжить без озвучки');
+  expect(prefs.sound()).toBe(false);
   expect(host.querySelector('h1')?.textContent?.trim()).toBe('Настройте «Колибри»');
   expect(button('Выключена')?.getAttribute('aria-pressed')).toBe('true');
 });
