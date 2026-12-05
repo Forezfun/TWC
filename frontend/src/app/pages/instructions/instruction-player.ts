@@ -31,7 +31,6 @@ import { Spoken } from '../../ui/spoken';
           <h1><twc-spoken [text]="current.title"
             [recording]="titleAudio()?.url ?? null" [recordingRange]="titleAudio()?.range ?? null" /></h1>
         }
-        <p class="step-count" aria-hidden="true">{{ displayedPercentage() }}%</p>
         <div class="instruction-progress" role="progressbar" aria-label="Прогресс сценария"
           [attr.aria-valuenow]="progress()"><span [style.width.%]="animatedProgress()"></span></div>
         @if (done()) {
@@ -161,7 +160,6 @@ export class InstructionPlayer {
   });
   private readonly progressFrame = signal<number | null>(null);
   protected readonly animatedProgress = computed(() => this.progressFrame() ?? this.progress());
-  protected readonly displayedPercentage = computed(() => Math.round(this.animatedProgress()));
 
   constructor() {
     effect((cleanup) => {

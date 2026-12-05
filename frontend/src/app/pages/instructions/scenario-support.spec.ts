@@ -55,9 +55,8 @@ it('ставит кнопки выбранной роли над озвучко�
 
   await open(2, 'self');
   expect(root.querySelector('.scenario-support')).toBeNull();
-  expect(root.querySelector('.step-count')?.textContent).toMatch(/^\d+%$/);
   expect(root.querySelector('[role="progressbar"]')?.hasAttribute('aria-valuenow')).toBe(true);
-  expect(root.querySelector('.step-count [data-read]')).toBeNull();
+  expect(root.querySelector('.step-count')).toBeNull();
   expect(root.querySelector('.instruction-page')?.textContent).not.toContain('Новая инструкция');
   expect(root.querySelector('.instruction-page h1 [data-read]')?.getAttribute('data-read')).toBe('Первый шаг');
   await router.navigateByUrl('/instructions/2?done=1');

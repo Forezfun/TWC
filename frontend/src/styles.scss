@@ -1031,7 +1031,6 @@ body:has(.public-app) { background: #e8eff2; }
 }
 .choice-pictogram { flex: none; object-fit: contain; background: var(--card); border-radius: 4px; }
 .public-app .instruction-page.stack > * + *, .public-app .instruction-page .stack > * + * { margin-top: 8px; }
-.step-count { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .instruction-progress { height: 12px; overflow: hidden; border: 1px solid #a2b9bf; border-radius: 8px; background: #e7eef0; }
 .instruction-progress span { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
 .notice-window, .training-card { border-radius: 14px; background: white; padding: 16px; border: 1px solid var(--line); }
