@@ -16,6 +16,7 @@ type Stage = 'start' | 'card' | 'setup';
   imports: [NgOptimizedImage, Spoken, ReadCard, Picto, PreferencesControls, ActionDockTemplate],
   styles: `
     :host { display: block; block-size: 100%; }
+    .skip-audio { color: var(--muted); }
     .intro-page { display: flex; flex-direction: column; min-block-size: 100%; }
     .sound-guide { flex: 1; display: flex; align-items: center; justify-content: center;
       gap: clamp(12px, 4vw, 32px); padding-block: 8px; }
@@ -70,7 +71,7 @@ type Stage = 'start' | 'card' | 'setup';
       @switch (stage()) {
         @case ('start') {
           @if (prefs.sound() && !triedAudio()) {
-            <button type="button" class="btn btn--secondary btn--block" (click)="withoutAudio()">
+            <button type="button" class="btn btn--ghost btn--block skip-audio" (click)="withoutAudio()">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 10v4h4l5 4V6l-5 4zM16 9l6 6m0-6-6 6" />
