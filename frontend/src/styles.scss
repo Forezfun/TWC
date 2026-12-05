@@ -1011,7 +1011,16 @@ body:has(.public-app) { background: #e8eff2; }
 .instruction-photo { display: block; inline-size: 100%; block-size: 100%; object-fit: contain; object-position: center; padding: 8px; }
 .image-slot { position: relative; inline-size: 100%; block-size: clamp(72px, 19dvh, 203px); overflow: hidden; border-radius: 14px; }
 .step-pictogram { background: var(--card); }
-.step-pictogram .instruction-photo { object-fit: contain; padding: 10px; }
+.step-pictogram-image {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  inline-size: auto;
+  block-size: calc(100% - 20px);
+  max-inline-size: calc(100% - 20px);
+  object-fit: contain;
+  border-radius: 12px;
+}
 .instruction-page .card { padding: 12px; }
 .instruction-page .btn { min-height: 46px; padding: 6px 10px; }
 .choice-pictogram { flex: none; object-fit: contain; background: var(--card); border-radius: 4px; }

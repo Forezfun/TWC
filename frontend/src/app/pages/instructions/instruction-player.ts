@@ -47,7 +47,11 @@ import { Spoken } from '../../ui/spoken';
             </div>
           }
           @if (current.image_url; as image) {
-            <div class="image-slot" [class.step-pictogram]="isPictogram(image)"><img [ngSrc]="image" fill class="instruction-photo" alt="" /></div>
+            @if (isPictogram(image)) {
+              <div class="image-slot step-pictogram"><img [src]="image" class="step-pictogram-image" alt="" /></div>
+            } @else {
+              <div class="image-slot"><img [ngSrc]="image" fill class="instruction-photo" alt="" /></div>
+            }
           }
           @if (choicesInContent()) {
             <section class="stack" aria-label="Варианты">
