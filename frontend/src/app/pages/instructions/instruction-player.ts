@@ -28,7 +28,6 @@ import { Spoken } from '../../ui/spoken';
         @if (done()) {
           <h1><twc-spoken text="Инструкция завершена" recording="/kolibri/system-audio/scenario-complete.mp3" /></h1>
         } @else if (step(); as current) {
-          <p class="instruction-context">{{ value()!.title || 'Сценарий без названия' }}</p>
           <h1><twc-spoken [text]="current.title"
             [recording]="titleAudio()?.url ?? null" [recordingRange]="titleAudio()?.range ?? null" /></h1>
         }
