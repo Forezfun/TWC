@@ -44,7 +44,7 @@ function normalizePhone(value: string): string | null {
         @case ('number') {
           <h1><twc-spoken text="На какой номер вам позвонить?" recording="/kolibri/system-audio/callback-phone-title.mp3" /></h1>
           <label class="field">
-            <span><twc-spoken text="Номер телефона" recording="/kolibri/system-audio/callback-phone-field.mp3" /></span>
+            <span>Номер телефона</span>
             <input class="input" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7" maxlength="30"
               [formControl]="phone" [attr.aria-invalid]="formError() ? 'true' : null"
               [attr.aria-describedby]="formError() ? 'phone-hint phone-error' : 'phone-hint'" />

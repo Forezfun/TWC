@@ -1,5 +1,5 @@
-import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, ElementRef, afterEveryRender, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { NgOptimizedImage } from '@angular/common';
+import { Component, DestroyRef, afterEveryRender, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NavState } from '../core/nav';
 import { Prefs } from '../core/prefs';
@@ -10,10 +10,10 @@ import { PreferencesControls } from '../ui/preferences';
 import { ReadCard } from '../ui/read-card';
 import { Spoken } from '../ui/spoken';
 
-type Stage = 'start' | 'card' | 'sound' | 'sound-check' | 'sound-result' | 'sound-volume' | 'silent' | 'setup';
+type Stage = 'start' | 'card' | 'sound' | 'silent' | 'setup';
 
 @Component({
-  imports: [NgOptimizedImage, NgTemplateOutlet, Spoken, ReadCard, Picto, PreferencesControls, ActionDockTemplate],
+  imports: [ NgOptimizedImage, Spoken, ReadCard, Picto, PreferencesControls, ActionDockTemplate],
   styles: `
     .intro-pictogram { display: block; inline-size: min(100%, clamp(112px, 24dvh, 200px));
       block-size: auto; margin-inline: auto; }
@@ -22,8 +22,7 @@ type Stage = 'start' | 'card' | 'sound' | 'sound-check' | 'sound-result' | 'soun
     .sound-guide svg { flex: none; inline-size: clamp(32px, 8vw, 58px); color: var(--primary); }
   `,
   template: `
-    <div class="page stack" [class.page--scroll]="stage() === 'setup' || stage() === 'start' || stage() === 'sound-volume'"
-      [class.sound-test-ready]="stage() === 'sound-check' && !testing()"
+    <div class="page stack" [class.page--scroll]="stage() === 'setup' || stage() === 'start'"
       [class.intro-hint]="introHint()" [class.card-hint]="cardHint()">
       @switch (stage()) {
         @case ('start') {
@@ -61,23 +60,14 @@ type Stage = 'start' | 'card' | 'sound' | 'sound-check' | 'sound-result' | 'soun
           <h1><twc-spoken text="Слышно?" recording="/kolibri/system-audio/intro-sound-title.mp3" /></h1>
           <p><twc-spoken text="Если звук не слышно, прибавьте громкость на устройстве."
             recording="/kolibri/system-audio/intro-sound-volume.mp3" /></p>
-          <ng-container [ngTemplateOutlet]="volumeGuide" />
+          <div class="sound-guide" role="img" aria-label="Звука нет. Увеличьте громкость на устройстве.">
+            <img ngSrc="/kolibri/pictograms/arasaac/38214.png" width="300" height="300" alt="" />
+            <svg viewBox="0 0 64 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16h52M44 4l12 12-12 12" /></svg>
+            <img ngSrc="/kolibri/pictograms/phone-volume-up.png" width="1254" height="1254" alt="" />
+          </div>
           @if (!prefs.onboarded()) {
             <button type="button" class="btn btn--ghost btn--block" (click)="withoutAudio()">Продолжить без озвучки</button>
           }
-        }
-        @case ('sound-check') {
-          <h1>Проверим звук</h1>
-        }
-        @case ('sound-result') {
-          <h1><twc-spoken text="Слышно?" recording="/kolibri/system-audio/intro-sound-title.mp3" /></h1>
-        }
-        @case ('sound-volume') {
-          <h1>Прибавьте громкость</h1>
-          <p><twc-spoken text="Если звук не слышно, прибавьте громкость на устройстве."
-            recording="/kolibri/system-audio/intro-sound-volume.mp3" /></p>
-          <ng-container [ngTemplateOutlet]="volumeGuide" />
-          <button type="button" class="btn btn--ghost btn--block" (click)="withoutAudio()">Продолжить без озвучки</button>
         }
         @case ('silent') {
           <div class="notice-window" role="status">
@@ -92,39 +82,17 @@ type Stage = 'start' | 'card' | 'sound' | 'sound-check' | 'sound-result' | 'soun
           <twc-preferences />
         }
       }
-      @if (stage() === 'sound-check' || stage() === 'sound-volume') {
-        <div #soundSample hidden>
-          <twc-spoken text="Привет!" recording="/kolibri/system-audio/intro-card-hello.mp3" />
-        </div>
-      }
     </div>
-    <ng-template #volumeGuide>
-      <div class="sound-guide" role="img" aria-label="Звука нет. Увеличьте громкость на устройстве.">
-        <img ngSrc="/kolibri/pictograms/arasaac/38214.png" width="300" height="300" alt="" />
-        <svg viewBox="0 0 64 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16h52M44 4l12 12-12 12" /></svg>
-        <img ngSrc="/kolibri/pictograms/phone-volume-up.png" width="1254" height="1254" alt="" />
-      </div>
-    </ng-template>
     <ng-template twcActions>
       @switch (stage()) {
         @case ('start') {
-          <button type="button" class="btn btn--primary btn--block" (click)="startSoundCheck()"><twc-spoken text="Дальше" systemButton /></button>
+          <button type="button" class="btn btn--primary btn--block" (click)="go(prefs.sound() ? 'sound' : 'silent')"><twc-spoken text="Дальше" systemButton /></button>
         }
         @case ('card') {
           <button type="button" class="btn btn--primary btn--block" (click)="continueToSetup()"><twc-spoken text="Дальше" systemButton /></button>
         }
         @case ('sound') {
           <button type="button" class="btn btn--primary btn--block" (click)="go('card')"><twc-spoken text="Да, слышно" systemButton /></button>
-        }
-        @case ('sound-check') {
-          <button type="button" class="btn btn--primary btn--block" [disabled]="testing()" (click)="testSound()"><twc-spoken text="Проверить звук" /></button>
-        }
-        @case ('sound-result') {
-          <button type="button" class="btn btn--primary btn--block" (click)="go('card')"><twc-spoken text="Да, слышно" systemButton /></button>
-          <button type="button" class="btn btn--secondary btn--block" (click)="go('sound-volume')"><twc-spoken text="Нет, не слышно" /></button>
-        }
-        @case ('sound-volume') {
-          <button type="button" class="btn btn--primary btn--block" [disabled]="testing()" (click)="testSound()"><twc-spoken text="Попробовать ещё раз" systemButton /></button>
         }
         @case ('silent') {
           <button type="button" class="btn btn--primary btn--block" (click)="continueToSetup()"><twc-spoken text="Продолжить" systemButton /></button>
@@ -139,14 +107,10 @@ type Stage = 'start' | 'card' | 'sound' | 'sound-check' | 'sound-result' | 'soun
 export class Welcome {
   protected readonly stage = signal<Stage>('start');
   protected readonly prefs = inject(Prefs);
-  protected readonly testing = signal(false);
-  private readonly soundSample = viewChild<ElementRef<HTMLElement>>('soundSample');
-  private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly nav = inject(NavState);
   private readonly speech = inject(Speech);
   private readonly route = inject(ActivatedRoute);
-  private readonly classicSoundCheck = this.route.snapshot.queryParamMap.get('sound') === 'classic';
   private readonly quietFrom = signal<Stage>('start');
   private readonly setupFrom = signal<Stage>('sound');
   private readonly hintTaken = signal(false);
@@ -164,15 +128,8 @@ export class Welcome {
       if (stage === 'start') return;
       const back = () => {
         const previous: Record<Exclude<Stage, 'start'>, Stage> = {
-          card: this.classicSoundCheck ? 'sound' : 'sound-result',
-          sound: 'start',
-          'sound-check': 'start',
-          'sound-result': 'sound-check',
-          'sound-volume': 'sound-result',
-          silent: this.quietFrom(),
-          setup: this.setupFrom(),
+          card: 'sound', sound: 'start', silent: this.quietFrom(), setup: this.setupFrom(),
         };
-        if (stage === 'silent' && previous[stage] === 'sound-volume') this.prefs.sound.set(true);
         this.go(previous[stage], false);
       };
       this.nav.backAction.set(back);
@@ -201,31 +158,18 @@ export class Welcome {
     });
   }
 
-  protected startSoundCheck(): void {
-    this.go(this.prefs.sound() ? (this.classicSoundCheck ? 'sound' : 'sound-check') : 'silent');
-  }
-
-  protected async testSound(): Promise<void> {
-    const sample = this.soundSample()?.nativeElement;
-    if (!sample || this.testing()) return;
-    this.testing.set(true);
-    await this.speech.playPrompt(sample);
-    if (!this.destroyRef.destroyed && this.testing()) this.go('sound-result');
-  }
-
   protected go(stage: Stage, auto = true): void {
     const previous = this.stage();
     if (stage === 'setup') this.setupFrom.set(previous);
-    this.testing.set(false);
     this.speech.stop();
     this.hintTaken.set(false);
-    this.awaitingPage.set(stage === 'card' && auto && (previous === 'sound' || previous === 'sound-result') && this.introRead && this.prefs.sound());
+    this.awaitingPage.set(stage === 'card' && auto && previous === 'sound' && this.introRead && this.prefs.sound());
     this.stage.set(stage);
     if (stage === 'start') this.introRead = false;
   }
 
   protected withoutAudio(): void {
-    if (this.prefs.onboarded() && this.stage() !== 'sound-volume') return;
+    if (this.prefs.onboarded()) return;
     this.quietFrom.set(this.stage());
     this.prefs.sound.set(false);
     this.go('silent');
