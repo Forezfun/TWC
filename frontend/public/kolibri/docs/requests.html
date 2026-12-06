@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Как обработать заявку на звонок · Документация «Колибри»</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">К инструкции</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="../logo.svg" alt="Колибри" width="104" height="44">
+        <span>Документация</span>
+      </a>
+      <a class="button" href="/admin">В админ-панель</a>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="guide-menu" class="sidebar" aria-label="Быстрая навигация"></nav>
+    <main id="content" class="guide-content">
+      <p class="section-label">Для специалистов</p>
+      <h1>Как обработать заявку на звонок</h1>
+      <p class="guide-intro">По заявке сотрудник перезванивает человеку, уточняет его запрос и при необходимости назначает консультацию.</p>
+      <section class="guide-step">
+        <h2 id="contact">Звонок по заявке</h2>
+        <p>Откройте «Заявки». Для новой заявки нажмите «Уточнить данные у клиента» и свяжитесь с человеком по указанному контакту. После разговора выберите подходящее действие.</p>
+        <figure>
+          <a href="screenshots/requests.webp"><img src="screenshots/requests.webp" loading="lazy"
+            alt="Стрелка отмечает вкладку «Заявки» в меню админ-панели."></a>
+        </figure>
+      </section>
+      <section class="guide-step">
+        <h2 id="resolve">Что записать после звонка</h2>
+        <ul>
+          <li>Если нужна консультация, заполните данные, выберите специалиста и время встречи через «Принять заявку». В форме указано московское время.</li>
+          <li>Если консультация не нужна, нажмите «Клиенту не нужна консультация». Заявка перейдёт в статус «Завершена» с этой причиной.</li>
+        </ul>
+      </section>
+      <section class="guide-step">
+        <h2 id="appointment">Перенос, завершение и отмена встречи</h2>
+        <p>В статусе «Ожидание встречи» нажмите «Изменить данные», чтобы выбрать другое время или специалиста. Укажите время по Москве и сохраните изменения.</p>
+        <p>После встречи нажмите «Консультация состоялась». Если встреча отменена, нажмите «Отменить встречу». Пока встреча ещё не назначена, это действие называется «Отменить заявку».</p>
+        <figure>
+          <a href="screenshots/requests-actions.webp"><img src="screenshots/requests-actions.webp" loading="lazy" alt="Стрелки показывают изменение данных, завершение консультации и отмену встречи."></a>
+        </figure>
+      </section>
+      <section class="guide-step">
+        <h2 id="restore">Возврат и история заявки</h2>
+        <p>У завершённой или отменённой заявки нажмите «Вернуть заявку». Например, если отменили заявку из статуса «Ожидание встречи», она снова перейдёт в этот статус. Если прежнее время занято, нажмите «Изменить данные» и назначьте новое.</p>
+        <p>Нажмите «История», чтобы увидеть, кто и когда изменил статус, назначил специалиста или обновил данные встречи.</p>
+        <figure>
+          <a href="screenshots/requests-restore.webp"><img src="screenshots/requests-restore.webp" loading="lazy" alt="Стрелки показывают «Вернуть заявку» и «История» у завершённой заявки."></a>
+        </figure>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

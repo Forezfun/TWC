@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Как редактировать шаги и переходы · Документация «Колибри»</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">К инструкции</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="../logo.svg" alt="Колибри" width="104" height="44">
+        <span>Документация</span>
+      </a>
+      <a class="button" href="/admin">В админ-панель</a>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="guide-menu" class="sidebar" aria-label="Быстрая навигация"></nav>
+    <main id="content" class="guide-content">
+      <p class="section-label">Для специалистов</p>
+      <h1>Как редактировать шаги и переходы</h1>
+      <p class="guide-intro">Переход определяет, что увидит посетитель после шага или выбора ответа. По схеме можно проверить, что из каждого варианта получится дойти до конца.</p>
+      <section class="guide-step">
+        <h2 id="step-order">Как переставить или удалить шаг</h2>
+        <p>Откройте сценарий, выберите шаг слева и раскройте «Действия». Нажмите «Переместить выше» или «Переместить ниже». Эти кнопки меняют порядок в списке редактора. Чтобы изменить порядок прохождения, выберите нужный шаг в поле «Следующий шаг» или «Куда ведёт ответ».</p>
+        <p>Чтобы удалить выбранный шаг, нажмите «Убрать шаг». Если на него вели ответы или другие шаги, укажите для них новые переходы. Если удалили начало сценария, выберите новый «Первый шаг» в настройках.</p>
+        <figure>
+          <a href="screenshots/scenario-step-actions.webp"><img src="screenshots/scenario-step-actions.webp" loading="lazy" alt="Стрелки показывают «Переместить выше» и «Убрать шаг» в меню «Действия»."></a>
+        </figure>
+      </section>
+      <section class="guide-step">
+        <h2 id="graph">Куда ведут шаги</h2>
+        <p>Откройте «Схема связей». Стрелки показывают, куда ведут шаги и ответы. Нажмите на карточку шага, чтобы увидеть его переходы справа. Кнопка «Открыть редактор шага» вернёт к полям, где их можно изменить.</p>
+        <figure>
+          <a href="screenshots/scenario-graph.webp"><img src="screenshots/scenario-graph.webp" loading="lazy" alt="Стрелка отмечает карточку шага «Возьмите карандаш» на схеме связей."></a>
+        </figure>
+      </section>
+      <section class="guide-step">
+        <h2 id="fix-transitions">Как исправить переход</h2>
+        <p>Нажмите «Проверить», затем нажмите на замечание с названием шага. После исправления снова запустите проверку и пройдите изменённый маршрут в предпросмотре.</p>
+        <ul>
+          <li>Если переход ведёт на удалённый шаг, откройте «Следующий шаг» или «Куда ведёт ответ». Выберите существующий шаг или «Завершить инструкцию».</li>
+          <li>Если до шага нельзя дойти, откройте шаг, который должен быть перед ним. Выберите нужное продолжение в поле «Следующий шаг» или «Куда ведёт ответ».</li>
+          <li>Если из шага нет выхода, в том же поле выберите шаг, с которого можно дойти до конца. Если инструкция должна закончиться здесь, выберите «Завершить инструкцию».</li>
+        </ul>
+        <figure>
+          <a href="screenshots/check.webp"><img src="screenshots/check.webp" loading="lazy" alt="Стрелка 1 отмечает «Проверить», стрелка 2 отмечает «Предпросмотр»."></a>
+        </figure>
+      </section>
+      <section class="guide-step">
+        <h2 id="undo">Отмена и повтор правки</h2>
+        <p>Над редактором нажмите «Отменить действие», чтобы вернуться на одну правку назад. «Повторить действие» вернёт отменённую правку. Когда результат готов, сохраните сценарий.</p>
+        <figure>
+          <a href="screenshots/scenario-undo.webp"><img src="screenshots/scenario-undo.webp" loading="lazy" alt="Стрелки отмечают кнопки отмены и повтора над редактором."></a>
+        </figure>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

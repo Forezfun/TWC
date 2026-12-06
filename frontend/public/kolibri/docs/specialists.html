@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Как добавить сценарий · Документация «Колибри»</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">К инструкции</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="../logo.svg" alt="Колибри" width="104" height="44">
+        <span>Документация</span>
+      </a>
+      <a class="button" href="/admin">В админ-панель</a>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="guide-menu" class="sidebar" aria-label="Быстрая навигация"></nav>
+    <main id="content" class="guide-content">
+      <p class="section-label">Для специалистов</p>
+      <h1>Как добавить сценарий</h1>
+      <p class="guide-intro">Сценарий помогает посетителю выполнить задачу по шагам. После публикации его можно открыть из выбранной темы.</p>
+      <section class="guide-step">
+        <h2 id="open-editor">Где создать сценарий</h2>
+        <p>В разделе «Сценарии» нажмите <strong>«Добавить сценарий»</strong>. Если нужной темы ещё нет, воспользуйтесь кнопкой <strong>«Добавить тему»</strong>.</p>
+        <figure>
+          <a href="screenshots/create.webp"><img src="screenshots/create.webp" loading="lazy"
+            alt="В разделе «Сценарии» стрелка 1 указывает на «Добавить сценарий», стрелка 2 на «Добавить тему»."></a>
+        </figure>
+      </section>
+      <section class="guide-step">
+        <h2 id="choose-topic">Кому показать сценарий</h2>
+        <p>В «Настройках сценария» введите название, выберите <strong>«Кому показать»</strong> и <strong>«Тема сценария»</strong>. Например, если выбрать роль «Я родитель» и тему «Общее», посетитель увидит сценарий, когда выберет эту роль, а затем откроет «Общее».</p>
+        <figure>
+          <a href="screenshots/scenario-settings.webp"><img src="screenshots/scenario-settings.webp" loading="lazy"
+            alt="Стрелка 1 указывает на список «Кому показать», стрелка 2 на список «Тема сценария»."></a>
+        </figure>
+      </section>
+      <section class="guide-step">
+        <h2 id="write-step">Что написать в шаге</h2>
+        <p>Слева выберите шаг или нажмите <strong>«Добавить шаг»</strong>. В поле «Название шага» назовите действие, например «Положите лист на стол». В поле «Текст шага» объясните, как его выполнить. Если в тексте два самостоятельных действия, разнесите их по шагам.</p>
+        <figure>
+          <a href="screenshots/step.webp"><img src="screenshots/step.webp" loading="lazy"
+            alt="Стрелка 1 указывает на «Название шага», стрелка 2 на «Текст шага». Слева от полей видно место для изображения."></a>
+        </figure>
+        <ul>
+          <li>Картинку можно выбрать из библиотеки справа или добавить через «Загрузить изображение». Для названия и текста шага доступны «Записать с микрофона» и «Загрузить аудио».</li>
+          <li>В поле «Следующий шаг» укажите, куда человек попадёт дальше. Для последнего шага выберите «Завершить инструкцию». Если у человека есть варианты, нажмите «Добавить вариант ответа» и в поле «Куда ведёт ответ» выберите, какой шаг откроется после нажатия.</li>
+          <li>Когда все шаги готовы, в «Настройках сценария» проверьте поле «Первый шаг».</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

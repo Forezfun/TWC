@@ -28,14 +28,14 @@ interface ApiKey {
   `],
   template: `
     <h2>API</h2>
-    <p>Ключ черновиков даёт доступ к темам и черновикам. Ключ администратора даёт полный доступ к API админки.</p>
+    <p>Базовый доступ подходит для работы с темами и черновиками. Полный доступ открывает весь API админ-панели.</p>
     <div class="key-actions">
-      <button class="btn btn--primary" type="button" [disabled]="busy()" (click)="create()">Создать ключ черновиков</button>
+      <button class="btn btn--primary" type="button" [disabled]="busy()" (click)="create()">Создать ключ базового доступа</button>
       <button class="btn btn--secondary" type="button" [disabled]="busy()"
-        (click)="fullAccess.showModal()">Создать ключ администратора</button>
+        (click)="fullAccess.showModal()">Создать ключ полного доступа</button>
     </div>
     <dialog #fullAccess aria-labelledby="full-access-title">
-      <h3 id="full-access-title">Создать ключ с полным доступом?</h3>
+      <h3 id="full-access-title">Создать ключ полного доступа?</h3>
       <p>Ключ сможет управлять сценариями, заявками, сотрудниками и другими ключами.</p>
       <div class="key-actions">
         <button class="btn btn--secondary" type="button" autofocus (click)="fullAccess.close()">Отмена</button>
@@ -58,7 +58,7 @@ interface ApiKey {
       <ul class="stack">
         @for (key of keys.value(); track key.id) {
           <li>
-            {{ key.owner_id ? "Администратор" : "Черновики" }} <code>…{{ key.hint }}</code> · {{ key.created_at | date: 'dd.MM.yyyy HH:mm' }}
+            {{ key.owner_id ? "Полный доступ" : "Базовый доступ" }} <code>…{{ key.hint }}</code> · {{ key.created_at | date: 'dd.MM.yyyy HH:mm' }}
             <button type="button" class="btn btn--danger" [disabled]="busy()"
               [attr.aria-label]="'Отозвать ключ ' + key.hint"
               (click)="selected.set(key); confirmation.showModal()">Отозвать</button>

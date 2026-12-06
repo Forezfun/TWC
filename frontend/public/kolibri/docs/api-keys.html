@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Как создать и отозвать API-ключ · Документация «Колибри»</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">К инструкции</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="../logo.svg" alt="Колибри" width="104" height="44">
+        <span>Документация</span>
+      </a>
+      <a class="button" href="/admin">В админ-панель</a>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="guide-menu" class="sidebar" aria-label="Быстрая навигация"></nav>
+    <main id="content" class="guide-content">
+      <p class="section-label">Для специалистов</p>
+      <h1>Как создать и отозвать API-ключ</h1>
+      <p class="guide-intro">API-ключ даёт программе доступ к «Колибри». Например, с ключом ИИ-помощник может сам сохранить подготовленный сценарий в черновиках. Для работы вручную в админ-панели достаточно учётной записи.</p>
+      <section class="guide-step">
+        <h2 id="create">Какой ключ выбрать</h2>
+        <p>Откройте вкладку «API» и выберите тип доступа.</p>
+        <ul>
+          <li><strong>«Создать ключ базового доступа»</strong> подходит для работы с ИИ над сценарием. Программа сможет посмотреть темы, создать или изменить черновик. Для публикации нужно открыть админ-панель и нажать «Опубликовать».</li>
+          <li><strong>«Создать ключ полного доступа»</strong> подходит для программ, которым нужны действия администратора. Такой ключ позволяет в том числе публиковать и удалять сценарии, работать с заявками и менять доступ сотрудников. Создание нужно подтвердить.</li>
+        </ul>
+        <figure>
+          <a href="screenshots/api-create.webp"><img src="screenshots/api-create.webp" loading="lazy" alt="Стрелки отмечают кнопки создания ключей базового и полного доступа."></a>
+        </figure>
+      </section>
+      <section class="guide-step">
+        <h2 id="copy">Где сохранить ключ</h2>
+        <p>Скопируйте ключ сразу после создания и сохраните его там, где храните пароли. Когда закроете поле кнопкой «Скрыть ключ» или уйдёте со страницы, посмотреть полный ключ снова не получится. В списке останутся тип, дата создания и последние символы.</p>
+      </section>
+      <section class="guide-step">
+        <h2 id="revoke">Как отозвать ключ</h2>
+        <p>Найдите ключ по типу, дате и последним символам. Нажмите «Отозвать», затем «Отозвать ключ» в окне подтверждения. Подключённая программа потеряет доступ по этому ключу. Уже сохранённые сценарии и другие данные останутся в «Колибри».</p>
+        <figure>
+          <a href="screenshots/api-revoke.webp"><img src="screenshots/api-revoke.webp" loading="lazy" alt="Стрелка показывает кнопку «Отозвать ключ» в окне подтверждения."></a>
+        </figure>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

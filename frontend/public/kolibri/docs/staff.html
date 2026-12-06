@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Как управлять доступом сотрудников · Документация «Колибри»</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">К инструкции</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="../logo.svg" alt="Колибри" width="104" height="44">
+        <span>Документация</span>
+      </a>
+      <a class="button" href="/admin">В админ-панель</a>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="guide-menu" class="sidebar" aria-label="Быстрая навигация"></nav>
+    <main id="content" class="guide-content">
+      <p class="section-label">Для специалистов</p>
+      <h1>Как управлять доступом сотрудников</h1>
+      <p class="guide-intro">Здесь можно дать сотруднику доступ к админ-панели и закрыть его, когда он больше не нужен.</p>
+      <section class="guide-step">
+        <h2 id="add">Новый сотрудник</h2>
+        <p>Откройте «Сотрудники». В блоке «Новый сотрудник» введите почту, имя и пароль от восьми символов, затем нажмите «Добавить». Почта нужна для входа в админ-панель.</p>
+        <figure>
+          <a href="screenshots/staff-create.webp"><img src="screenshots/staff-create.webp" loading="lazy" alt="Стрелка отмечает кнопку «Добавить» под формой нового сотрудника."></a>
+        </figure>
+      </section>
+      <section class="guide-step">
+        <h2 id="access">Как закрыть и вернуть доступ</h2>
+        <p>Для временного перерыва нажмите «Отключить». Сотрудник потеряет возможность входить, а его учётная запись останется в списке. Нажмите «Включить», чтобы вернуть доступ.</p>
+        <p>Если сотрудник больше не работает с проектом, нажмите «Архивировать». Он потеряет доступ, а его учётная запись переместится в «Архив сотрудников». Кнопка «Вернуть из архива» вернёт её в список и сразу откроет доступ.</p>
+        <figure>
+          <a href="screenshots/staff-access.webp"><img src="screenshots/staff-access.webp" loading="lazy" alt="Стрелки отмечают кнопки «Отключить» и «Архивировать» в строке сотрудника."></a>
+        </figure>
+        <figure>
+          <a href="screenshots/staff-archive.webp"><img src="screenshots/staff-archive.webp" loading="lazy" alt="Стрелка показывает кнопку «Вернуть из архива»."></a>
+        </figure>
+      </section>
+      <section class="guide-step">
+        <h2 id="password">Смена пароля</h2>
+        <p>В блоке «Сменить свой пароль» введите текущий и новый пароли, затем нажмите «Сменить». Новый пароль должен содержать не меньше восьми символов.</p>
+        <figure>
+          <a href="screenshots/staff-password.webp"><img src="screenshots/staff-password.webp" loading="lazy" alt="Стрелка отмечает кнопку «Сменить» под полями пароля."></a>
+        </figure>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Подготовить сценарий с ChatGPT · Документация «Колибри»</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">К инструкции</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="../logo.svg" alt="Колибри" width="104" height="44">
+        <span>Документация</span>
+      </a>
+      <a class="button" href="/admin">В админ-панель</a>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="guide-menu" class="sidebar" aria-label="Быстрая навигация"></nav>
+    <main id="content" class="guide-content">
+      <p class="section-label">Для ИИ-помощника</p>
+      <h1>Подготовить сценарий с ChatGPT</h1>
+      <p class="guide-intro">Файл контекста поможет ChatGPT учесть аудиторию «Колибри» и структуру сценариев, когда вы опишете свою задачу.</p>
+      <section class="guide-step">
+        <h2 id="context">Файл о проекте</h2>
+        <p>Скачайте файл и прикрепите его в чате с ChatGPT.</p>
+        <a class="button primary" href="PROJECT_CONTEXT.md" download="PROJECT_CONTEXT.md">Скачать контекст проекта</a>
+      </section>
+      <section class="guide-step">
+        <h2 id="prompt-section">Что написать в чат</h2>
+        <p>Вставьте промпт в то же сообщение. Заполните последнюю строку: кому нужна инструкция и что она должна помочь сделать.</p>
+        <pre id="prompt">Прочитай приложенный файл PROJECT_CONTEXT.md. Используй его как контекст проекта «Колибри» в этом чате. Если файла нет или он не открывается, попроси прикрепить его снова.
+
+      Помоги составить сценарий по моей задаче. Уточни, для кого он нужен и что человек должен суметь сделать. Предложи тему, короткое название и шаги. На каждом шаге опиши одно конкретное действие и подскажи, какую картинку к нему подобрать. Если шаг может вести по разным путям, укажи, куда ведёт каждый ответ.
+
+      Покажи сценарий целиком. Сохраняй его через API только после моей просьбы и только как черновик. Если сохранишь, сообщи название и номер черновика.
+
+      Моя задача: [кто воспользуется инструкцией, в какой ситуации и что человеку нужно сделать]</pre>
+        <div class="actions">
+          <button class="button" id="copy-prompt" type="button" hidden>Скопировать промпт</button>
+          <span id="copy-status" role="status"></span>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

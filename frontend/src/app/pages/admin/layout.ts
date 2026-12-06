@@ -42,7 +42,7 @@ import { PictogramSemanticSearch } from '../../core/pictogram-semantic-search';
           <a routerLink="/admin/settings" routerLinkActive="active">Настройки</a>
           <a routerLink="/admin/users" routerLinkActive="active">Сотрудники</a>
           <a routerLink="/admin/api" routerLinkActive="active">API</a>
-          <a routerLink="/" target="_blank">Открыть сайт ↗</a>
+          <a href="/kolibri/docs/index.html" target="_blank" rel="noopener">Открыть документацию ↗</a>
         </nav>
         @if (semantic.checked()) {
           @let progress = semantic.progress();

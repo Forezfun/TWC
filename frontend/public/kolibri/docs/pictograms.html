@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Как добавить пиктограммы в библиотеку · Документация «Колибри»</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">К инструкции</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="../logo.svg" alt="Колибри" width="104" height="44">
+        <span>Документация</span>
+      </a>
+      <a class="button" href="/admin">В админ-панель</a>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="guide-menu" class="sidebar" aria-label="Быстрая навигация"></nav>
+    <main id="content" class="guide-content">
+      <p class="section-label">Для специалистов</p>
+      <h1>Как добавить пиктограммы в библиотеку</h1>
+      <p class="guide-intro">Загрузите картинки в библиотеку, если хотите использовать их в разных сценариях. Из загруженного набора выберите те, которые нужны в редакторе.</p>
+      <section class="guide-step">
+        <h2 id="import">Загрузка картинок</h2>
+        <p>Откройте «Пиктограммы» и нажмите <strong>«Загрузить пиктограммы»</strong>. В режиме «Вручную» выберите изображения и задайте название набора. Для каждой картинки укажите понятное название, категорию и слова, по которым её будут искать. Если картинок много, можно <a href="#json">подготовить файл набора с помощью ИИ</a> и загрузить его целиком.</p>
+        <figure>
+          <a href="screenshots/pictograms.webp"><img src="screenshots/pictograms.webp" loading="lazy"
+            alt="Стрелка показывает кнопку «Загрузить пиктограммы» в одноимённом разделе."></a>
+        </figure>
+      </section>
+      <section class="guide-step">
+        <h2 id="select">Какие картинки видны в редакторе</h2>
+        <p>В списке «Набор пиктограмм» выберите, из какого набора брать картинки. Отметьте нужные и нажмите «Сохранить подборку». Справа в редакторе шага сотрудники увидят только отмеченные картинки. Если картинка нужна в одном шаге, её можно загрузить прямо в редакторе.</p>
+      </section>
+      <section class="guide-step">
+        <h2 id="json">Набор картинок через ИИ</h2>
+        <p>Откройте «Загрузить пиктограммы» и нажмите «Скопировать промпт для ИИ». Вставьте его в чат и приложите изображения, которые можно публиковать. Попросите вернуть один файл JSON с названиями, категориями и ключевыми словами для поиска.</p>
+        <p>Проверьте подписи и категории. Затем в окне загрузки выберите «Из JSON», укажите готовый файл и нажмите «Загрузить набор».</p>
+        <figure>
+          <a href="screenshots/pictogram-json.webp"><img src="screenshots/pictogram-json.webp" loading="lazy" alt="Стрелки отмечают копирование промпта и выбор файла JSON."></a>
+        </figure>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

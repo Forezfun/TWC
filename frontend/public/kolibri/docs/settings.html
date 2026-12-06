@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Какие есть настройки сайта · Документация «Колибри»</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">К инструкции</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="../logo.svg" alt="Колибри" width="104" height="44">
+        <span>Документация</span>
+      </a>
+      <a class="button" href="/admin">В админ-панель</a>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="guide-menu" class="sidebar" aria-label="Быстрая навигация"></nav>
+    <main id="content" class="guide-content">
+      <p class="section-label">Для специалистов</p>
+      <h1>Какие есть настройки сайта</h1>
+      <p class="guide-intro">В настройках можно изменить, какие роли видны на сайте и какие ссылки доступны на шагах. Оформление карточек меняется в разделе «Сценарии».</p>
+      <section class="guide-step">
+        <h2 id="roles">Роли на сайте</h2>
+        <p>Откройте «Настройки». В разделе «Роли на сайте» можно изменить название, описание, озвучку и пиктограмму роли. Название и пиктограмма видны на экране выбора роли. Описание и его озвучка доступны после выбора роли.</p>
+        <figure>
+          <a href="screenshots/roles.webp"><img src="screenshots/roles.webp" loading="lazy"
+            alt="Стрелки отмечают «Изменить пиктограмму», «Скрыть» и «Загрузить» в блоке роли."></a>
+        </figure>
+        <p>«Скрыть» убирает роль из публичного меню. «Добавить роль» создаёт новый вариант выбора на сайте. После редактирования нажмите «Сохранить роли и кнопки».</p>
+      </section>
+      <section class="guide-step">
+        <h2 id="scenario-buttons">Кнопки в сценариях</h2>
+        <p>В этом разделе задайте надпись и адрес для кнопки пожертвований или кнопки волонтёров. Отметьте роли, для которых она нужна. Кнопка появится на шагах их сценариев. По нажатию откроется указанный адрес. Примените изменения кнопкой «Сохранить роли и кнопки».</p>
+        <figure>
+          <a href="screenshots/scenario-buttons.webp"><img src="screenshots/scenario-buttons.webp" loading="lazy"
+            alt="Стрелка 1 отмечает поле «Ссылка», стрелка 2 указывает на список ролей для показа кнопки."></a>
+        </figure>
+        <figure>
+          <a href="screenshots/save-settings.webp"><img src="screenshots/save-settings.webp" loading="lazy"
+            alt="Стрелка указывает на кнопку «Сохранить роли и кнопки»."></a>
+        </figure>
+      </section>
+      <section class="guide-step">
+        <h2 id="card-style">Вид карточек</h2>
+        <p>Цвет и оформление карточек меняются в разделе «Сценарии». Чтобы отредактировать тему, нажмите «Изменить» рядом с её названием. Здесь можно выбрать пиктограмму, добавить озвучку названия и открыть «Цвет карточки». Для карточки сценария откройте «Настройки сценария». Выберите цвет на круге или вставьте готовый код цвета в поле «HEX», например <code>#DDEFE4</code>. Сохраните изменения.</p>
+        <figure>
+          <a href="screenshots/color.webp"><img src="screenshots/color.webp" loading="lazy"
+            alt="В настройках темы стрелки показывают цветовой круг и поле HEX."></a>
+        </figure>
+        <p>Поля «Приветствие» и «Запись на консультацию» сейчас не влияют на сайт. В разделе «Помощь» посетители могут оставить заявку на обратный звонок.</p>
+      </section>
+      <section class="guide-step">
+        <h2 id="role-visibility">Как скрыть или удалить роль</h2>
+        <p>Чтобы временно убрать роль из публичного меню, нажмите «Скрыть» и сохраните изменения. Сценарии останутся привязаны к роли. Когда роль снова понадобится, нажмите «Показать на сайте» и сохраните.</p>
+        <p>Чтобы удалить роль, нажмите «Удалить», подтвердите действие и нажмите «Сохранить роли и кнопки». Её опубликованные сценарии станут черновиками. Чтобы снова опубликовать их, назначьте им действующую роль.</p>
+        <figure>
+          <a href="screenshots/role-visibility.webp"><img src="screenshots/role-visibility.webp" loading="lazy" alt="Стрелки отмечают «Скрыть» и «Удалить» в настройках роли."></a>
+        </figure>
+      </section>
+      <section class="guide-step">
+        <h2 id="defaults">Цвет и значок по умолчанию</h2>
+        <p>В настройках темы или сценария раскройте «Цвет карточки» и нажмите «Вернуть цвет по умолчанию». В настройках роли откройте «Изменить пиктограмму», затем нажмите «Значок по умолчанию». У темы та же кнопка находится рядом с текущей пиктограммой. Для темы нажмите «Сохранить тему», для сценария «Сохранить сценарий», для роли «Сохранить роли и кнопки».</p>
+        <figure>
+          <a href="screenshots/color.webp"><img src="screenshots/color.webp" loading="lazy" alt="Под полем HEX находится кнопка «Вернуть цвет по умолчанию»."></a>
+        </figure>
+        <figure>
+          <a href="screenshots/role-default.webp"><img src="screenshots/role-default.webp" loading="lazy" alt="Стрелка отмечает кнопку «Значок по умолчанию» в окне выбора пиктограммы роли."></a>
+        </figure>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
