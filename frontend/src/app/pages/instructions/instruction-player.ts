@@ -22,7 +22,7 @@ import { Spoken } from '../../ui/spoken';
         @if (preview) {
           <p>Откройте предпросмотр сценария с первым шагом в редакторе.</p>
         } @else {
-          <a class="btn btn--primary" routerLink="/instructions" [queryParams]="topicParams()"><twc-spoken text="К выбору инструкций" systemButton /></a>
+          <a class="btn btn--primary" routerLink="/instructions" [queryParams]="topicParams()"><twc-spoken text="В меню" systemButton /></a>
         }
       } @else {
         @if (done()) {
@@ -35,8 +35,8 @@ import { Spoken } from '../../ui/spoken';
           [attr.aria-valuenow]="progress()"><span [style.width.%]="animatedProgress()"></span></div>
         @if (done()) {
           <div class="card stack">
-            <p><twc-spoken [text]="preview ? 'Можно повторить шаги или закрыть предпросмотр.' : 'Можно выбрать другую инструкцию или повторить шаги.'"
-              [recording]="preview ? null : '/kolibri/system-audio/scenario-complete-description.mp3'" systemText /></p>
+            <p><twc-spoken [text]="preview ? 'Можно повторить шаги или закрыть предпросмотр.' : 'Можно выбрать другую тему или повторить.'"
+              [recording]="preview ? null : '/kolibri/system-audio/scenario-menu-description.mp3'" systemText /></p>
             <button type="button" class="btn btn--secondary" (click)="restart()"><twc-spoken text="Повторить шаги" systemButton /></button>
           </div>
         } @else if (step(); as current) {
@@ -81,7 +81,7 @@ import { Spoken } from '../../ui/spoken';
         @if (preview) {
           <button type="button" class="btn btn--primary btn--block prominent" (click)="closePreview()"><twc-spoken text="Закрыть предпросмотр" systemButton /></button>
         } @else {
-          <a class="btn btn--primary btn--block prominent" routerLink="/instructions" [queryParams]="topicParams()"><twc-spoken text="К выбору инструкций" systemButton /></a>
+          <a class="btn btn--primary btn--block prominent" routerLink="/instructions" [queryParams]="topicParams()"><twc-spoken text="В меню" systemButton /></a>
         }
       } @else if (step(); as current) {
         @if (current.choices.length && !choicesInContent()) {
@@ -93,7 +93,7 @@ import { Spoken } from '../../ui/spoken';
           }
         } @else if (!current.choices.length) {
           <button type="button" class="btn btn--primary btn--block prominent" (click)="advance(current.next_id)">
-            <twc-spoken [text]="current.next_id ? 'Следующий шаг' : 'Завершить инструкцию'" systemButton />
+            <twc-spoken [text]="current.next_id ? 'Дальше' : 'Завершить'" systemButton />
           </button>
         }
       }

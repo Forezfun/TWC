@@ -57,9 +57,11 @@ const mobile = window.matchMedia('(max-width: 760px)');
 menu.innerHTML = `
   <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-body">Темы и шаги</button>
   <div class="menu-body" id="menu-body">
-    <label class="search-label" for="guide-search">Поиск по темам</label>
-    <div class="search-box">
-      <input id="guide-search" type="search" maxlength="80" placeholder="Например, цвет карточки" autocomplete="off">
+    <div class="search-header">
+      <label class="search-label" for="guide-search">Поиск по темам</label>
+      <div class="search-box">
+        <input id="guide-search" type="search" maxlength="80" placeholder="Например, цвет карточки" autocomplete="off">
+      </div>
     </div>
     <div class="topic-groups"></div>
     <p class="search-empty" role="status" hidden>Темы не найдены.</p>
