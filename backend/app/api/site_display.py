@@ -1,11 +1,19 @@
 """Editable public roles and scenario support links."""
 
+import json
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    Field,
+    StrictBool,
+    StringConstraints,
+    model_validator,
+)
 from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 
@@ -15,7 +23,9 @@ from app.models.instructions import Instruction
 
 router = APIRouter(tags=["site display"])
 setting_key = "site_display"
-defaults = Path(__file__).resolve().parents[3] / "shared/site/display.json"
+defaults_path = Path(__file__).resolve().parents[3] / "shared/site/display.json"
+defaults = json.loads(defaults_path.read_text(encoding="utf-8"))
+visual_help_defaults = {role["key"]: role["visual_help"] for role in defaults["roles"]}
 
 RoleKey = Annotated[
     str, StringConstraints(pattern=r"^(self|parents|specialists|role-[a-z0-9-]{1,42})$")
@@ -59,6 +69,9 @@ class SiteRole(BaseModel):
     hint_audio_url: MediaUrl | None = None
     icon_url: MediaUrl | None = None
     is_hidden: bool = False
+    visual_help: StrictBool = Field(
+        default_factory=lambda fields: visual_help_defaults.get(fields.get("key"), True)
+    )
 
 
 class SupportButton(BaseModel):
@@ -105,7 +118,7 @@ class SiteDisplay(BaseModel):
         )
 
 
-default_display = SiteDisplay.model_validate_json(defaults.read_text(encoding="utf-8"))
+default_display = SiteDisplay.model_validate(defaults)
 
 
 async def lock_display(session: Session, *, shared: bool = False) -> Setting:
@@ -170,7 +183,14 @@ async def save_display(payload: SiteDisplay, _: Admin, session: Session) -> Site
                 )
                 .values(is_published=False)
             )
-    result = payload.model_copy(update={"revision": previous.revision + 1})
+    previous_visual_help = {role.key: role.visual_help for role in previous.roles}
+    roles = [
+        role.model_copy(update={"visual_help": previous_visual_help[role.key]})
+        if "visual_help" not in role.model_fields_set and role.key in previous_visual_help
+        else role
+        for role in payload.roles
+    ]
+    result = payload.model_copy(update={"roles": roles, "revision": previous.revision + 1})
     saved.value = result.model_dump_json()
     await session.commit()
     return result

@@ -1,5 +1,5 @@
-import { isPlatformBrowser } from '@angular/common';
-import { Component, ElementRef, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
+import { Component, ElementRef, PLATFORM_ID, afterRenderEffect, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { InstructionApi } from '../../core/instruction-api';
@@ -7,12 +7,12 @@ import { SiteDisplayApi, isRoleKey, supportButtons } from '../../core/site-displ
 import { INSTRUCTION_PREVIEW_KEY, InstructionInput, instructionProgress, linearInstruction, stepAudioBodyStart, stepTitleAudio } from '../../core/instructions';
 import { NavState } from '../../core/nav';
 import { isArasaacPictogram } from '../../core/pictogram-catalog';
-import { Prefs } from '../../core/prefs';
 import { ActionDockTemplate } from '../../ui/action-dock';
+import { ReadCard } from '../../ui/read-card';
 import { Spoken } from '../../ui/spoken';
 
 @Component({
-  imports: [RouterLink, ActionDockTemplate, Spoken],
+  imports: [RouterLink, ActionDockTemplate, NgTemplateOutlet, ReadCard, Spoken],
   template: `
     <div class="page page--scroll stack instruction-page">
       @if (instruction.isLoading()) {
@@ -26,43 +26,55 @@ import { Spoken } from '../../ui/spoken';
         }
       } @else {
         @if (done()) {
-          <h1><twc-spoken text="Инструкция завершена" recording="/kolibri/system-audio/scenario-complete.mp3" /></h1>
-        } @else if (step(); as current) {
-          <h1><twc-spoken [text]="current.title"
-            [recording]="titleAudio()?.url ?? null" [recordingRange]="titleAudio()?.range ?? null" /></h1>
-        }
-        <div class="instruction-progress" role="progressbar" aria-label="Прогресс сценария"
-          [attr.aria-valuenow]="progress()"><span [style.width.%]="animatedProgress()"></span></div>
-        @if (done()) {
+          <h1 tabindex="-1"><twc-spoken text="Инструкция завершена" recording="/kolibri/system-audio/scenario-complete.mp3" /></h1>
+          <ng-container [ngTemplateOutlet]="progressBar" />
           <div class="card stack">
             <p><twc-spoken [text]="preview ? 'Можно повторить шаги или закрыть предпросмотр.' : 'Можно выбрать другую тему или повторить.'"
               [recording]="preview ? null : '/kolibri/system-audio/scenario-menu-description.mp3'" systemText /></p>
             <button type="button" class="btn btn--secondary" (click)="restart()"><twc-spoken text="Повторить шаги" systemButton /></button>
           </div>
         } @else if (step(); as current) {
-          @if (current.body.trim()) {
-            <div class="card">
-              <p class="body-text"><twc-spoken [text]="current.body" [recording]="current.audio_url" [recordingRange]="bodyAudioRange()" /></p>
-            </div>
+          <h1 tabindex="-1"><twc-spoken [text]="current.title"
+            [recording]="titleAudio()?.url ?? null" [recordingRange]="titleAudio()?.range ?? null" /></h1>
+          @if (!visualHelp()) {
+            <ng-container [ngTemplateOutlet]="progressBar" />
           }
-          @if (current.image_url; as image) {
-            <div class="image-slot" [class.step-pictogram]="isPictogram(image)">
+          @if (visualHelp() && current.image_url; as image) {
+            <div class="image-slot" [class.step-pictogram]="isPictogram(image)" [class.choice-step-image]="current.choices.length > 0">
               <img [src]="image" class="instruction-photo" alt="" />
             </div>
           }
-          @if (choicesInContent()) {
-            <section class="stack" aria-label="Варианты">
+          @if (current.body.trim()) {
+            <div class="sound-card instruction-description">
+              <p class="card body-text"><twc-spoken [text]="current.body" [recording]="current.audio_url" [recordingRange]="bodyAudioRange()" /></p>
+              <twc-card-sound label="Описание шага" />
+            </div>
+          }
+          @if (visualHelp()) {
+            <ng-container [ngTemplateOutlet]="progressBar" />
+          }
+          @if (current.choices.length) {
+            <ul class="instruction-choices" [class.instruction-choices--visual]="visualHelp()" role="list" aria-label="Варианты ответа">
               @for (choice of current.choices; track choice.id) {
-                <button type="button" class="btn btn--secondary btn--block" (click)="advance(choice.next_id)">
-                  @if (choice.image_url; as image) { <img class="choice-pictogram" [src]="image" alt="" width="24" height="24" /> }
-                  <twc-spoken [text]="choice.label" [recording]="choice.audio_url ?? null" />
-                </button>
+                <li class="sound-card">
+                  <button type="button" class="btn instruction-choice" (click)="advance(choice.next_id)">
+                    @if (visualHelp() && choice.image_url; as image) {
+                      <img class="choice-pictogram" [src]="image" alt="" width="108" height="108" decoding="async" />
+                    }
+                    <twc-spoken [text]="choice.label" [recording]="choice.audio_url ?? null" />
+                  </button>
+                  <twc-card-sound [label]="choice.label" />
+                </li>
               }
-            </section>
+            </ul>
           }
         }
       }
     </div>
+    <ng-template #progressBar>
+      <div class="instruction-progress" role="progressbar" aria-label="Прогресс сценария"
+        [attr.aria-valuenow]="progress()"><span [style.width.%]="animatedProgress()"></span></div>
+    </ng-template>
     <ng-template twcActions="support">
       @if (support().length) {
         <div class="scenario-support" role="group" aria-label="Поддержать Колибри">
@@ -81,17 +93,11 @@ import { Spoken } from '../../ui/spoken';
         @if (preview) {
           <button type="button" class="btn btn--primary btn--block prominent" (click)="closePreview()"><twc-spoken text="Закрыть предпросмотр" systemButton /></button>
         } @else {
-          <a class="btn btn--primary btn--block prominent" routerLink="/instructions" [queryParams]="topicParams()"><twc-spoken text="В меню" systemButton /></a>
+          <a class="btn btn--primary btn--block prominent" routerLink="/instructions" [queryParams]="topicParams()"
+            [state]="{ fromInstructionCompletion: true }"><twc-spoken text="В меню" systemButton /></a>
         }
       } @else if (step(); as current) {
-        @if (current.choices.length && !choicesInContent()) {
-          @for (choice of current.choices; track choice.id) {
-            <button type="button" class="btn btn--secondary btn--block" (click)="advance(choice.next_id)">
-              @if (choice.image_url; as image) { <img class="choice-pictogram" [src]="image" alt="" width="24" height="24" /> }
-              <twc-spoken [text]="choice.label" [recording]="choice.audio_url ?? null" />
-            </button>
-          }
-        } @else if (!current.choices.length) {
+        @if (!current.choices.length) {
           <button type="button" class="btn btn--primary btn--block prominent" (click)="advance(current.next_id)">
             <twc-spoken [text]="current.next_id ? 'Дальше' : 'Завершить'" systemButton />
           </button>
@@ -107,7 +113,6 @@ export class InstructionPlayer {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly nav = inject(NavState);
-  private readonly prefs = inject(Prefs);
   private readonly siteDisplay = inject(SiteDisplayApi);
   protected readonly preview = this.route.snapshot.data['preview'] === true;
   private readonly previewDraft = this.preview ? readPreview() : null;
@@ -133,15 +138,11 @@ export class InstructionPlayer {
   private readonly byId = computed(() => new Map(this.value()?.steps.map((step) => [step.id, step])));
   protected readonly step = computed(() => this.byId().get(this.query().get('step') ?? '')
     ?? this.byId().get(this.value()?.start_step_id ?? ''));
+  protected readonly visualHelp = computed(() => this.siteDisplay.visualHelp(this.value()?.audience, this.preview));
   protected readonly titleAudio = computed(() => stepTitleAudio(this.step()));
   protected readonly bodyAudioRange = computed(() => {
     const start = stepAudioBodyStart(this.step());
     return start ? { from: start, to: 1 } : null;
-  });
-  protected readonly choicesInContent = computed(() => {
-    const choices = this.step()?.choices ?? [];
-    const limit = choices.length === 1 ? 65 : this.prefs.textSize() === 'xl' ? 18 : 36;
-    return choices.length > 2 || choices.some((choice) => choice.label.length > limit);
   });
   private readonly sequence = computed(() => {
     const instruction = this.value();
@@ -162,6 +163,8 @@ export class InstructionPlayer {
   protected readonly animatedProgress = computed(() => this.progressFrame() ?? this.progress());
 
   constructor() {
+    if (this.preview) this.siteDisplay.adminResource();
+
     effect((cleanup) => {
       const back = () => this.previous();
       this.nav.backAction.set(back);
@@ -169,11 +172,16 @@ export class InstructionPlayer {
     });
 
     if (isPlatformBrowser(inject(PLATFORM_ID))) {
-      effect(() => {
-        if (this.step()) {
-          this.done();
-          this.host.nativeElement.closest('main')?.scrollTo?.(0, 0);
-        }
+      let initialized = false;
+      afterRenderEffect(() => {
+        const step = this.step();
+        this.done();
+        this.trail();
+        if (!step) return;
+        const element = this.host.nativeElement;
+        element.closest('main')?.scrollTo?.(0, 0);
+        if (initialized) element.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+        initialized = true;
       });
       const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
       effect((cleanup) => {

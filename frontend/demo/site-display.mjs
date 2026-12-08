@@ -2,6 +2,7 @@ import defaults from '../../shared/site/display.json' with { type: 'json' };
 
 export const defaultDisplay = defaults;
 const keyPattern = /^(self|parents|specialists|role-[a-z0-9-]{1,42})$/;
+const visualHelpDefaults = new Map(defaults.roles.map(({ key, visual_help }) => [key, visual_help]));
 
 function url(value, allowLocal = false) {
   if (value === null) return true;
@@ -27,19 +28,22 @@ export function publicDisplay(display) {
   };
 }
 
-export function normalizeDisplay(value) {
+export function normalizeDisplay(value, previousRoles = []) {
   const text = (value, min, max) => typeof value === 'string'
     && value.trim().length >= min && value.trim().length <= max;
   if (!Array.isArray(value?.roles) || value.roles.length > 100) return null;
+  const previousVisualHelp = new Map(previousRoles.map(({ key, visual_help }) => [key, visual_help]));
   const roles = [];
   for (const role of value.roles) {
     if (typeof role?.key !== 'string' || !keyPattern.test(role.key) || !text(role.title, 1, 120)
       || !text(role.hint, 0, 200) || !url(role.audio_url, true)
       || !url(role.hint_audio_url ?? null, true) || !url(role.icon_url ?? null, true)
-      || (role.is_hidden !== undefined && typeof role.is_hidden !== 'boolean')) return null;
+      || (role.is_hidden !== undefined && typeof role.is_hidden !== 'boolean')
+      || (role.visual_help !== undefined && typeof role.visual_help !== 'boolean')) return null;
     roles.push({ key: role.key, title: role.title.trim(), hint: role.hint.trim(),
       audio_url: role.audio_url, hint_audio_url: role.hint_audio_url ?? null, icon_url: role.icon_url ?? null,
-      is_hidden: role.is_hidden ?? false });
+      is_hidden: role.is_hidden ?? false,
+      visual_help: role.visual_help ?? previousVisualHelp.get(role.key) ?? visualHelpDefaults.get(role.key) ?? true });
   }
   const keys = new Set(roles.map(({ key }) => key));
   if (keys.size !== roles.length || new Set(roles.map(({ title }) => title.toLowerCase())).size !== roles.length) return null;

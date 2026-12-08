@@ -61,6 +61,15 @@
             </div>
           }
           </div>
+          <label class="visual-help">
+            <input type="checkbox" [checked]="roleVisualHelp(role.key, role.visual_help)"
+              [attr.aria-describedby]="'visual-help-' + role.key"
+              (change)="editRole(role.key, 'visual_help', $event.target.checked)" />
+            Визуальная помощь
+          </label>
+          <p class="muted visual-help-hint" [id]="'visual-help-' + role.key">
+            Показывает пиктограммы и крупные цветные карточки в темах и сценариях.
+          </p>
         </fieldset>
       }
       <div class="display-actions">

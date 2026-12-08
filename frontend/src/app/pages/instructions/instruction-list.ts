@@ -1,4 +1,4 @@
-import { NgOptimizedImage } from '@angular/common';
+import { Location, NgOptimizedImage } from '@angular/common';
 import { Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -34,15 +34,18 @@ import { Spoken } from '../../ui/spoken';
         <p role="alert">Не удалось загрузить список.</p>
         <button type="button" class="btn btn--secondary" (click)="currentList().reload()"><twc-spoken text="Повторить" systemButton /></button>
       } @else if (topicId() !== null) {
-        <div class="choice-cards">
+        <div class="choice-cards scenario-cards" [class.choice-cards--plain]="!visualHelp()">
           @for (item of instructions.value(); track item.id) {
-            <div class="sound-card choice-card">
+            @let illustrated = site.visualHelp(item.audience);
+            <div class="sound-card choice-card" [class.choice-card--plain]="!illustrated">
               <a class="tile" [style.--choice-background]="item.background_color" [style.--choice-text]="contrastingText(item.background_color)" [routerLink]="['/instructions', item.id]" [queryParams]="backParams()">
-                <span class="tile__icon">
-                  @if (item.image_url) {
-                    <img class="instruction-thumb" [ngSrc]="item.image_url" alt="" fill />
-                  } @else { <twc-picto key="doc" /> }
-                </span>
+                @if (illustrated) {
+                  <span class="tile__icon">
+                    @if (item.image_url) {
+                      <img class="instruction-thumb" [ngSrc]="item.image_url" alt="" fill />
+                    } @else { <twc-picto key="doc" /> }
+                  </span>
+                }
                 <span class="tile__label">
                   <twc-spoken [text]="item.title" [recording]="item.title_audio_url ?? null" />
                   @if (item.description) {
@@ -56,15 +59,17 @@ import { Spoken } from '../../ui/spoken';
             recording="/kolibri/system-audio/scenarios-empty.mp3" /></p> }
         </div>
       } @else {
-        <div class="choice-cards">
+        <div class="choice-cards" [class.choice-cards--plain]="!visualHelp()">
           @for (topic of topics.value(); track topic.id) {
-            <div class="sound-card choice-card">
+            <div class="sound-card choice-card" [class.choice-card--plain]="!visualHelp()">
               <a class="tile" [style.--choice-background]="topic.background_color" [style.--choice-text]="contrastingText(topic.background_color)" [routerLink]="audience() ? ['/', audience(), topic.id] : ['/instructions']"
                 [queryParams]="audience() ? {} : { topic: topic.id }">
-                <span class="tile__icon">
-                  @if (topic.icon_url; as icon) { <twc-pictogram-thumbnail [url]="icon" [size]="44" /> }
-                  @else { <twc-picto [key]="symbol({ kind: 'menu', title: topic.title })" /> }
-                </span>
+                @if (visualHelp()) {
+                  <span class="tile__icon">
+                    @if (topic.icon_url; as icon) { <twc-pictogram-thumbnail [url]="icon" [size]="44" /> }
+                    @else { <twc-picto [key]="symbol({ kind: 'menu', title: topic.title })" /> }
+                  </span>
+                }
                 <span class="tile__label">
                   <twc-spoken [text]="topic.title" [recording]="topic.title_audio_url ?? null" systemText />
                   @if (topic.description) { <span class="tile__hint"><twc-spoken [text]="topic.description" /></span> }
@@ -92,7 +97,8 @@ export class InstructionList {
     const id = Number(this.routeParams().get('topicId') ?? this.query().get('topic'));
     return Number.isSafeInteger(id) && id > 0 ? id : null;
   });
-  private readonly site = inject(SiteDisplayApi);
+  protected readonly site = inject(SiteDisplayApi);
+  protected readonly visualHelp = computed(() => this.site.visualHelp(this.audience()));
   protected readonly currentRole = computed(() => this.site.roles().find((role) => role.key === this.audience()));
   protected readonly topics = this.api.topics(this.audience);
   protected readonly instructions = this.api.published(this.topicId, this.audience);
@@ -114,12 +120,20 @@ export class InstructionList {
   }
 
   constructor() {
+    const location = inject(Location);
     const nav = inject(NavState);
     const router = inject(Router);
     effect((cleanup) => {
       const audience = this.audience();
       const inTopic = this.topicId() !== null;
-      const back = () => { void router.navigate(['/', inTopic ? audience ?? 'instructions' : 'sections']); };
+      const back = () => {
+        const state = location.getState() as { fromInstructionCompletion?: boolean } | null;
+        if (state?.fromInstructionCompletion === true) {
+          location.back();
+          return;
+        }
+        void router.navigate(['/', inTopic ? audience ?? 'instructions' : 'sections']);
+      };
       nav.backAction.set(back);
       cleanup(() => { if (nav.backAction() === back) nav.backAction.set(null); });
     });

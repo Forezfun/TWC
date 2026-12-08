@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { errorText } from '../../core/admin-api';
 import { INSTRUCTION_MEDIA_MAX_BYTES, InstructionApi } from '../../core/instruction-api';
 import { localId } from '../../core/local-id';
-import { DEFAULT_SITE_DISPLAY, SUPPORT_KINDS, SiteDisplay, SiteDisplayApi, SiteRole, SupportButton, SupportKind } from '../../core/site-display';
+import { DEFAULT_SITE_DISPLAY, SUPPORT_KINDS, SiteDisplay, SiteDisplayApi, SiteRole, SupportButton, SupportKind, roleVisualHelp } from '../../core/site-display';
 import { RolePictogram } from '../../ui/role-pictogram';
 import { AudioPreview } from './audio-preview';
 import { MicrophoneDialog } from './microphone-dialog';
@@ -40,6 +40,10 @@ type RoleAudioField = 'audio_url' | 'hint_audio_url';
     .role-field { display: grid; gap: 4px; align-content: start; min-inline-size: 0; }
     .role-field__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
     .role-field__head > label { font-size: .9rem; font-weight: 600; color: var(--heading); }
+    .visual-help { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px;
+      margin-block-start: 10px; font-size: .9rem; font-weight: 600; cursor: pointer; }
+    .visual-help input { inline-size: 18px; block-size: 18px; flex: none; accent-color: var(--primary); }
+    .visual-help-hint { margin: 0; font-size: .86rem; }
     .audio-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin-inline-end: -8px; }
     .audio-links__label { font-size: .85rem; color: var(--muted); margin-inline-end: 2px; }
     .button-editors { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); margin-block-start: 12px; }
@@ -75,6 +79,7 @@ export class SiteDisplaySettings {
       previous && previous.value !== previous.source ? previous.value : saved,
   });
   protected readonly kinds = SUPPORT_KINDS;
+  protected readonly roleVisualHelp = roleVisualHelp;
   protected readonly names = { donate: 'Кнопка пожертвований', volunteer: 'Кнопка для волонтёров' };
   private readonly savedKeys = computed(() =>
     new Set(this.resource.hasValue() ? this.resource.value().roles.map(({ key }) => key) : []));
@@ -98,7 +103,8 @@ export class SiteDisplaySettings {
   protected addRole(): void {
     this.message.set('');
     this.draft.update((display) => ({
-      ...display, roles: [...display.roles, { key: 'role-' + localId(), title: '', hint: '', audio_url: null }],
+      ...display,
+      roles: [...display.roles, { key: 'role-' + localId(), title: '', hint: '', audio_url: null, visual_help: true }],
     }));
   }
 

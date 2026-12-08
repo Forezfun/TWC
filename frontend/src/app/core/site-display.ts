@@ -14,6 +14,7 @@ export interface SiteRole {
   hint_audio_url?: string | null;
   icon_url?: string | null;
   is_hidden?: boolean;
+  visual_help?: boolean;
 }
 
 export interface SupportButton {
@@ -33,6 +34,11 @@ export type SupportKind = 'donate' | 'volunteer';
 export const DEFAULT_SITE_DISPLAY: SiteDisplay = defaults;
 export const SUPPORT_KINDS: readonly SupportKind[] = ['donate', 'volunteer'];
 const SITE_DISPLAY_CHANGED = 'twc-site-display-changed';
+const visualHelpDefaults = new Map(defaults.roles.map(({ key, visual_help }) => [key, visual_help]));
+
+export function roleVisualHelp(key: string | null | undefined, configured?: boolean): boolean {
+  return configured ?? visualHelpDefaults.get(key ?? '') ?? true;
+}
 
 export function isRoleKey(value: string | null | undefined): value is string {
   return typeof value === 'string' && /^(self|parents|specialists|role-[a-z0-9-]{1,42})$/.test(value);
@@ -70,6 +76,11 @@ export class SiteDisplayApi {
   adminResource() {
     this.adminRequested.set(true);
     return this.adminConfig;
+  }
+
+  visualHelp(key: string | null | undefined, preview = false): boolean {
+    const display = preview && this.adminConfig.hasValue() ? this.adminConfig.value() : this.display();
+    return roleVisualHelp(key, display.roles.find((role) => role.key === key)?.visual_help);
   }
 
   label(key: string | null): string {

@@ -128,6 +128,10 @@ export function createMockApi(dataFile) {
   };
   const booked = (id) => store.requests.some((r) => r.slot_id === id && r.status !== 'cancelled');
   const find = (collection, id) => store[collection].find((record) => record.id === Number(id));
+  if (store.site_display) {
+    const saved = normalizeDisplay(store.site_display);
+    if (saved) store.site_display = { ...saved, revision: store.site_display.revision ?? 0 };
+  }
   const display = () => store.site_display ?? defaultDisplay;
   const roleExists = (key) => display().roles.some((role) => role.key === key);
   const visibleRole = (key) => display().roles.some((role) => role.key === key && !role.is_hidden);
@@ -350,7 +354,7 @@ export function createMockApi(dataFile) {
   });
   app.get('/api/admin/site-display', (_req, res) => res.json({ revision: 0, ...display() }));
   app.put('/api/admin/site-display', (req, res) => {
-    const value = normalizeDisplay(req.body);
+    const value = normalizeDisplay(req.body, display().roles);
     if (!value) return error(res, 422, 'Проверьте названия ролей и ссылки кнопок.');
     const revision = display().revision ?? 0;
     if (req.body.revision !== undefined && req.body.revision !== revision) {
