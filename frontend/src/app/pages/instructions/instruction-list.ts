@@ -34,7 +34,7 @@ import { Spoken } from '../../ui/spoken';
         <p role="alert">Не удалось загрузить список.</p>
         <button type="button" class="btn btn--secondary" (click)="currentList().reload()"><twc-spoken text="Повторить" systemButton /></button>
       } @else if (topicId() !== null) {
-        <div class="choice-cards scenario-cards" [class.choice-cards--plain]="!visualHelp()">
+        <div class="choice-cards" [class.choice-cards--plain]="!visualHelp()">
           @for (item of instructions.value(); track item.id) {
             @let illustrated = site.visualHelp(item.audience);
             <div class="sound-card choice-card" [class.choice-card--plain]="!illustrated">

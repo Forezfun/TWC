@@ -931,8 +931,11 @@ body:has(.public-app) { background: #e8eff2; }
 /* The card and its speaker remain separate targets even in the same grid cell. */
 .choice-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+}
+@media (min-width: 684px) {
+  .choice-cards:not(.choice-cards--plain) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .choice-cards > :only-child { grid-column: 1 / -1; }
 .choice-cards .choice-card {
@@ -974,7 +977,7 @@ body:has(.public-app) { background: #e8eff2; }
 .public-app .choice-card .tile__icon svg { width: 44px; height: 44px; }
 .choice-card twc-card-sound { position: absolute; inset: 5px 5px auto auto; z-index: 1; }
 .choice-card .card-sound { background: #fff; }
-.choice-cards--plain { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.choice-cards--plain { gap: 8px; }
 .choice-cards .choice-card--plain { grid-template-columns: minmax(0, 1fr) auto; }
 .public-app .choice-card--plain .tile {
   display: flex;
@@ -989,15 +992,6 @@ body:has(.public-app) { background: #e8eff2; }
 .public-app .choice-card--plain:has(twc-card-sound:not([hidden])) .tile { padding-top: 8px; }
 .public-app .choice-card--plain .tile__hint { color: var(--muted); }
 .choice-card--plain twc-card-sound { position: static; }
-@media (width < 684px) {
-  :is(.audience-list, .scenario-cards) { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 359px) {
-  .choice-cards { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 435px) {
-  html.text-xl .choice-cards { grid-template-columns: minmax(0, 1fr); }
-}
 .instruction-page {
   display: flex;
   flex-direction: column;
