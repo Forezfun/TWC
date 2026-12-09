@@ -9,11 +9,9 @@ import { Speech } from '../core/speech';
 import { publicReturn } from '../core/return-path';
 import { ActionDockTemplate } from '../ui/action-dock';
 import { Spoken } from '../ui/spoken';
-import { ReadCard } from '../ui/read-card';
 import { ReadFragment } from '../ui/read-fragment';
-import { Picto } from '../ui/picto';
 
-type Phase = 'choose' | 'number' | 'review' | 'sending' | 'failed' | 'received';
+type Phase = 'number' | 'review' | 'sending' | 'failed' | 'received';
 
 function normalizePhone(value: string): string | null {
   if (!/^[+\d()\s-]+$/.test(value)) return null;
@@ -25,22 +23,10 @@ function normalizePhone(value: string): string | null {
 }
 
 @Component({
-  imports: [RouterLink, ReactiveFormsModule, ActionDockTemplate, Spoken, ReadCard, ReadFragment, Picto],
+  imports: [RouterLink, ReactiveFormsModule, ActionDockTemplate, Spoken, ReadFragment],
   template: `
     <div class="page stack" [class.page--scroll]="phase() === 'number' || phase() === 'review'">
       @switch (phase()) {
-        @case ('choose') {
-          <h1><twc-spoken text="Как вам помочь?" recording="/kolibri/system-audio/help-title.mp3" /></h1>
-          <div class="sound-card">
-            <button type="button" class="tile" (click)="phase.set('number')">
-              <span class="tile__icon"><twc-picto key="phone" /></span>
-              <span class="tile__label"><twc-spoken text="Позвоните мне" systemButton />
-                <span class="tile__hint"><twc-spoken text="Оставить номер для обратного звонка" systemText /></span>
-              </span>
-            </button>
-            <twc-card-sound label="Позвоните мне" />
-          </div>
-        }
         @case ('number') {
           <h1><twc-spoken text="На какой номер вам позвонить?" recording="/kolibri/system-audio/callback-phone-title.mp3" /></h1>
           <label class="field">
@@ -92,6 +78,9 @@ function normalizePhone(value: string): string | null {
       @switch (phase()) {
         @case ('number') {
           <button type="button" class="btn btn--primary btn--block" (click)="review()"><twc-spoken text="Проверить номер" systemButton /></button>
+          @if (returnToInstruction()) {
+            <a class="btn btn--ghost btn--block" [routerLink]="returnUrl()"><twc-spoken text="Вернуться к инструкции" systemButton /></a>
+          }
         }
         @case ('review') {
           <button type="button" class="btn btn--primary btn--block" (click)="send()"><twc-spoken text="Да, передать номер" systemButton /></button>
@@ -108,11 +97,6 @@ function normalizePhone(value: string): string | null {
             <a class="btn btn--primary btn--block prominent" [routerLink]="returnUrl()"><twc-spoken text="Вернуться к инструкции" systemButton /></a>
           }
         }
-        @case ('choose') {
-          @if (returnToInstruction()) {
-            <a class="btn btn--ghost btn--block" [routerLink]="returnUrl()"><twc-spoken text="Вернуться к инструкции" systemButton /></a>
-          }
-        }
       }
     </ng-template>
   `,
@@ -126,7 +110,7 @@ export class Help {
   protected readonly returnPath = computed(() => publicReturn(this.query().get('return')));
   protected readonly returnUrl = computed(() => this.router.parseUrl(this.returnPath()));
   protected readonly returnToInstruction = computed(() => this.returnPath().startsWith('/instructions/'));
-  protected readonly phase = signal<Phase>('choose');
+  protected readonly phase = signal<Phase>('number');
   protected readonly phone = new FormControl('', { nonNullable: true });
   protected readonly number = signal('');
   protected readonly formError = signal('');
@@ -138,7 +122,6 @@ export class Help {
     effect(() => { this.phase(); speech.stop(); });
     const back = () => {
       switch (this.phase()) {
-        case 'number': this.phase.set('choose'); break;
         case 'review': this.phase.set('number'); break;
         case 'failed': this.phase.set('review'); break;
         case 'sending': break;

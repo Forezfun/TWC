@@ -39,8 +39,10 @@ import { PictogramSemanticSearch } from '../../core/pictogram-semantic-search';
           <a routerLink="/admin/requests" routerLinkActive="active">Заявки</a>
           <a routerLink="/admin/scenarios" routerLinkActive="active">Сценарии</a>
           <a routerLink="/admin/pictograms" routerLinkActive="active" ariaCurrentWhenActive="page">Пиктограммы</a>
+          @if (auth.canManage()) {
           <a routerLink="/admin/settings" routerLinkActive="active">Настройки</a>
           <a routerLink="/admin/users" routerLinkActive="active">Сотрудники</a>
+          }
           <a routerLink="/admin/api" routerLinkActive="active">API</a>
           <a href="/kolibri/docs/index.html" target="_blank" rel="noopener">Открыть документацию ↗</a>
         </nav>
@@ -94,6 +96,10 @@ export class AdminLayout {
   protected readonly auth = inject(Auth);
   protected readonly semantic = inject(PictogramSemanticSearch);
   private readonly router = inject(Router);
+  constructor() {
+    if (this.auth.loggedIn()) this.auth.refreshUser().subscribe({ error: () => {} });
+  }
+
   protected logout(): void {
     this.auth.logout();
     void this.router.navigate(['/admin/login']);

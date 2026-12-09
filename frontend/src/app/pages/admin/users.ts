@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminApi, errorText } from '../../core/admin-api';
-import { Auth } from '../../core/auth';
+import { Auth, StaffRole } from '../../core/auth';
 
 @Component({
   imports: [ReactiveFormsModule],
@@ -22,6 +22,7 @@ import { Auth } from '../../core/auth';
           <tr>
             <th>Почта</th>
             <th>Имя</th>
+            <th>Роль</th>
             <th>Доступ</th>
             <th></th>
           </tr>
@@ -31,6 +32,17 @@ import { Auth } from '../../core/auth';
             <tr>
               <td>{{ u.email }}</td>
               <td>{{ u.name || '—' }}</td>
+              <td>
+                @if (u.id !== auth.user()?.id) {
+                  <select #staffRole class="input" [value]="u.role ?? 'admin'" [disabled]="changing() !== null"
+                    [attr.aria-label]="'Роль сотрудника ' + u.email" (change)="changeRole(u.id, staffRole)">
+                    <option value="admin" [selected]="u.role !== 'educator'">Администратор</option>
+                    <option value="educator" [selected]="u.role === 'educator'">Педагог</option>
+                  </select>
+                } @else {
+                  {{ u.role === 'educator' ? 'Педагог' : 'Администратор' }}
+                }
+              </td>
               <td>
                 @if (u.is_active) {
                   <span class="badge badge--done">Активен</span>
@@ -100,6 +112,12 @@ import { Auth } from '../../core/auth';
           ><span>Пароль (от 8 символов)</span
           ><input class="input" type="text" formControlName="password" autocomplete="off"
         /></label>
+        <label class="field"><span>Роль</span>
+          <select class="input" formControlName="role">
+            <option value="educator">Педагог</option>
+            <option value="admin">Администратор</option>
+          </select>
+        </label>
         <button type="submit" class="btn btn--primary" [disabled]="create.invalid">Добавить</button>
       </form>
       <form class="card stack" [formGroup]="pwd" (ngSubmit)="changePassword()" novalidate>
@@ -136,6 +154,7 @@ export class AdminUsers {
       validators: [Validators.required, Validators.email],
     }),
     name: new FormControl('', { nonNullable: true }),
+    role: new FormControl<StaffRole>('educator', { nonNullable: true }),
     password: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.minLength(8)],
@@ -150,14 +169,33 @@ export class AdminUsers {
   });
 
   protected add(): void {
-    const { email, name, password } = this.create.getRawValue();
-    this.api.createUser(email.trim(), name.trim(), password).subscribe({
+    const { email, name, password, role } = this.create.getRawValue();
+    this.api.createUser(email.trim(), name.trim(), password, role).subscribe({
       next: (u) => {
         this.notify(`Добавлен ${u.email}`, true);
         this.create.reset();
         this.list.reload();
       },
       error: (e: unknown) => this.notify(errorText(e), false),
+    });
+  }
+
+  protected changeRole(id: number, select: HTMLSelectElement): void {
+    const role = select.value as StaffRole;
+    const previousRole = (this.list.hasValue() ? this.list.value() : []).find(item => item.id === id)?.role ?? 'admin';
+    if (this.changing() !== null || role === previousRole) return;
+    if (!confirm('Изменить права сотрудника?')) {
+      select.value = previousRole;
+      return;
+    }
+    this.changing.set(id);
+    this.api.setUserRole(id, role).subscribe({
+      next: () => { this.changing.set(null); this.list.reload(); },
+      error: (e: unknown) => {
+        select.value = previousRole;
+        this.changing.set(null);
+        this.notify(errorText(e), false);
+      },
     });
   }
 

@@ -7,10 +7,10 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
-from app.api.deps import Session, current_admin
+from app.api.deps import Session, current_admin, educator_key, require_draft_access
 from app.api.site_display import MediaUrl, RoleKey, public_role_keys, read_display
 from app.models.instructions import Instruction, InstructionMedia, InstructionTopic
 
@@ -262,7 +262,10 @@ async def save_instruction(payload: InstructionInput, session: Session, row: Ins
         role.key == payload.audience for role in (await read_display(session, lock=True)).roles
     ):
         raise HTTPException(422, "Выберите существующую роль")
-    if not await session.get(InstructionTopic, payload.topic_id):
+    topic = await session.get(
+        InstructionTopic, payload.topic_id, with_for_update={"key_share": True, "read": True}
+    )
+    if topic is None:
         raise HTTPException(422, "Выберите существующую тему")
     validate_graph(payload)
     values = payload.model_dump()
@@ -287,22 +290,62 @@ async def save_instruction(payload: InstructionInput, session: Session, row: Ins
 @router.post(
     "/admin/instructions", dependencies=staff, response_model=InstructionOut, status_code=201
 )
-async def create_instruction(payload: InstructionInput, session: Session):
+async def create_instruction(payload: InstructionInput, session: Session, request: Request):
+    require_draft_access(request, payload.is_published)
     return await save_instruction(payload, session, Instruction())
 
 
 @router.put(
     "/admin/instructions/{instruction_id}", dependencies=staff, response_model=InstructionOut
 )
-async def update_instruction(instruction_id: int, payload: InstructionInput, session: Session):
-    return await save_instruction(
-        payload, session, await instruction_or_404(session, instruction_id)
-    )
+async def update_instruction(
+    instruction_id: int, payload: InstructionInput, session: Session, request: Request,
+):
+    await read_display(session, lock=True)
+    row = await session.get(Instruction, instruction_id, with_for_update=True)
+    if row is None:
+        raise HTTPException(404, "Сценарий не найден")
+    require_draft_access(request, payload.is_published or row.is_published)
+    return await save_instruction(payload, session, row)
 
 
 @router.delete("/admin/instructions/{instruction_id}", dependencies=staff, status_code=204)
-async def delete_instruction(instruction_id: int, session: Session):
-    await session.delete(await instruction_or_404(session, instruction_id))
+async def delete_instruction(instruction_id: int, session: Session, request: Request):
+    await delete_instructions([instruction_id], session, request)
+
+
+class InstructionSelection(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=500)
+
+
+@router.post("/admin/instructions/bulk-delete", dependencies=staff, status_code=204)
+async def bulk_delete(payload: InstructionSelection, session: Session, request: Request):
+    await delete_instructions(payload.ids, session, request)
+
+
+async def delete_instructions(ids: list[int], session: Session, request: Request) -> None:
+    unique_ids = set(ids)
+    rows = (await session.scalars(
+        select(Instruction).where(Instruction.id.in_(unique_ids))
+        .order_by(Instruction.id).with_for_update()
+    )).all()
+    if len(rows) != len(unique_ids):
+        raise HTTPException(404, "Один из сценариев не найден")
+    if educator_key(request):
+        require_draft_access(request, any(row.is_published for row in rows))
+    await session.execute(delete(Instruction).where(Instruction.id.in_(unique_ids)))
+    await session.commit()
+
+
+@router.delete("/admin/instruction-topics/{topic_id}", dependencies=staff, status_code=204)
+async def delete_topic(topic_id: int, session: Session):
+    row = await session.get(InstructionTopic, topic_id, with_for_update=True)
+    if row is None:
+        raise HTTPException(404, "Тема не найдена")
+    scenario = select(Instruction.id).where(Instruction.topic_id == topic_id).limit(1)
+    if await session.scalar(scenario) is not None:
+        raise HTTPException(409, "Перенесите сценарии в другую тему, затем удалите эту тему")
+    await session.delete(row)
     await session.commit()
 
 

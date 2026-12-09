@@ -2,8 +2,10 @@ import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/commo
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { CanActivateFn, Router } from '@angular/router';
-import { Observable, catchError, map, tap, throwError } from 'rxjs';
+import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
 import { Api } from './api';
+
+export type StaffRole = "admin" | "educator";
 
 export interface AdminUser {
   id: number;
@@ -11,6 +13,7 @@ export interface AdminUser {
   name: string;
   is_active: boolean;
   is_archived?: boolean;
+  role?: StaffRole;
   created_at: string;
 }
 
@@ -26,6 +29,14 @@ export class Auth {
   readonly token = signal<string | null>(null);
   readonly user = signal<AdminUser | null>(null);
   readonly loggedIn = computed(() => this.token() !== null);
+  readonly canManage = computed(() => this.loggedIn() && this.user()?.role !== 'educator');
+
+  refreshUser() {
+    const token = this.token();
+    return this.http.get<AdminUser>(this.api.url('/admin/me')).pipe(tap(user => {
+      if (token && token === this.token()) this.store(token, user);
+    }));
+  }
 
   constructor() {
     if (!this.isBrowser) return;
@@ -98,4 +109,15 @@ export const adminGuard: CanActivateFn = () => {
   const auth = inject(Auth);
   const router = inject(Router);
   return auth.loggedIn() ? true : router.createUrlTree(['/admin/login']);
+};
+
+export const managerGuard: CanActivateFn = () => {
+  const auth = inject(Auth);
+  const router = inject(Router);
+  if (!auth.loggedIn()) return router.createUrlTree(['/admin/login']);
+  const unavailable = router.createUrlTree(['/admin/scenarios']);
+  return auth.refreshUser().pipe(
+    map(user => user.role !== 'educator' || unavailable),
+    catchError(() => of(unavailable)),
+  );
 };

@@ -26,6 +26,6 @@ describe('pictoFor', () => {
 
   it('falls back to doc for answers and chat for menus', () => {
     expect(pictoFor({ kind: 'answer', title: 'Что-то' })).toBe('doc');
-    expect(pictoFor({ kind: 'menu', title: 'Что-то' })).toBe('chat');
+    expect(pictoFor({ kind: 'menu', title: 'Что-то' })).toBe('topics');
   });
 });

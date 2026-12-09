@@ -1,6 +1,7 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
+import { Auth } from '../../core/auth';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/admin-api';
 
@@ -8,6 +9,7 @@ interface ApiKey {
   id: number;
   hint: string;
   owner_id: number | null;
+  scope?: "draft" | "admin" | "educator";
   created_at: string;
 }
 
@@ -28,18 +30,20 @@ interface ApiKey {
   `],
   template: `
     <h2>API</h2>
-    <p>Базовый доступ подходит для работы с темами и черновиками. Полный доступ открывает весь API админ-панели.</p>
+    <p>Ключ педагога позволяет сохранять черновики сценариев. Ключ администратора даёт полный доступ.</p>
     <div class="key-actions">
-      <button class="btn btn--primary" type="button" [disabled]="busy()" (click)="create()">Создать ключ базового доступа</button>
-      <button class="btn btn--secondary" type="button" [disabled]="busy()"
-        (click)="fullAccess.showModal()">Создать ключ полного доступа</button>
+      <button class="btn btn--primary" type="button" [disabled]="busy()" (click)="create('educator')">Создать ключ педагога</button>
+      @if (auth.canManage()) {
+        <button class="btn btn--secondary" type="button" [disabled]="busy()"
+          (click)="fullAccess.showModal()">Создать ключ администратора</button>
+      }
     </div>
     <dialog #fullAccess aria-labelledby="full-access-title">
-      <h3 id="full-access-title">Создать ключ полного доступа?</h3>
+      <h3 id="full-access-title">Создать ключ администратора?</h3>
       <p>Ключ сможет управлять сценариями, заявками, сотрудниками и другими ключами.</p>
       <div class="key-actions">
         <button class="btn btn--secondary" type="button" autofocus (click)="fullAccess.close()">Отмена</button>
-        <button class="btn btn--danger" type="button" (click)="create(true); fullAccess.close()">Создать ключ</button>
+        <button class="btn btn--danger" type="button" (click)="create('admin'); fullAccess.close()">Создать ключ</button>
       </div>
     </dialog>
     @if (created(); as key) {
@@ -58,7 +62,7 @@ interface ApiKey {
       <ul class="stack">
         @for (key of keys.value(); track key.id) {
           <li>
-            {{ key.owner_id ? "Полный доступ" : "Базовый доступ" }} <code>…{{ key.hint }}</code> · {{ key.created_at | date: 'dd.MM.yyyy HH:mm' }}
+            {{ key.scope === 'educator' ? 'Педагог' : key.owner_id ? 'Администратор' : 'Базовый доступ' }} <code>…{{ key.hint }}</code> · {{ key.created_at | date: 'dd.MM.yyyy HH:mm' }}
             <button type="button" class="btn btn--danger" [disabled]="busy()"
               [attr.aria-label]="'Отозвать ключ ' + key.hint"
               (click)="selected.set(key); confirmation.showModal()">Отозвать</button>
@@ -77,6 +81,7 @@ interface ApiKey {
   `,
 })
 export class AdminApiKeys {
+  protected readonly auth = inject(Auth);
   private readonly http = inject(HttpClient);
   private readonly endpoint = inject(Api).url('/admin/api-keys');
   protected readonly keys = httpResource<ApiKey[]>(() => this.endpoint);
@@ -85,10 +90,10 @@ export class AdminApiKeys {
   protected readonly error = signal('');
   protected readonly busy = signal(false);
 
-  protected create(fullAccess = false): void {
+  protected create(scope: "admin" | "educator"): void {
     this.busy.set(true);
     this.error.set('');
-    this.http.post<ApiKey & { key: string }>(this.endpoint + (fullAccess ? "?full_access=true" : ""), {}).subscribe({
+    this.http.post<ApiKey & { key: string }>(this.endpoint + "?scope=" + scope, {}).subscribe({
       next: (result) => {
         this.created.set(result.key);
         this.busy.set(false);

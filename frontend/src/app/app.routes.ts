@@ -1,27 +1,22 @@
-import { inject } from '@angular/core';
-import { Router, Routes } from '@angular/router';
-import { adminGuard } from './core/auth';
+import { Routes } from '@angular/router';
+import { adminGuard, managerGuard } from './core/auth';
 
 export const routes: Routes = [
-  {
-    path: '',
-    loadComponent: () => import('./pages/welcome').then((m) => m.Welcome),
-    title: 'Знакомство — «Колибри»',
-  },
-  { path: 'intro', loadComponent: () => import('./pages/welcome').then((m) => m.Welcome) },
+  { path: '', pathMatch: 'full', redirectTo: 'sections' },
+  { path: 'intro', pathMatch: 'full', redirectTo: 'sections' },
   { path: 'sections', loadComponent: () => import('./pages/home').then((m) => m.Home) },
   { path: 'preferences', loadComponent: () => import('./pages/preferences').then((m) => m.PreferencesPage) },
   { path: 'instructions', loadComponent: () => import('./pages/instructions/instruction-list').then((m) => m.InstructionList) },
   { path: 'instructions/:id', loadComponent: () => import('./pages/instructions/instruction-player').then((m) => m.InstructionPlayer) },
   {
     path: 'help',
-    loadComponent: () => import('./pages/help').then((m) => m.Help),
+    loadComponent: () => import('./pages/emergency-help').then((m) => m.EmergencyHelp),
     title: 'Помощь — «Колибри»',
   },
   {
     path: 'consult',
-    pathMatch: 'full',
-    redirectTo: ({ queryParams }) => inject(Router).createUrlTree(['/help'], { queryParams }),
+    loadComponent: () => import('./pages/help').then((m) => m.Help),
+    title: 'Запись на консультацию · «Колибри»',
   },
   {
     path: 'admin/login',
@@ -62,6 +57,7 @@ export const routes: Routes = [
       },
       {
         path: 'settings',
+        canActivate: [managerGuard],
         loadComponent: () => import('./pages/admin/settings').then((m) => m.AdminSettings),
       },
       {
@@ -70,6 +66,7 @@ export const routes: Routes = [
       },
       {
         path: 'users',
+        canActivate: [managerGuard],
         loadComponent: () => import('./pages/admin/users').then((m) => m.AdminUsers),
       },
     ],

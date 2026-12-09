@@ -6,7 +6,7 @@ import { App } from '../app';
 import { routes } from '../app.routes';
 import { Prefs } from '../core/prefs';
 
-describe('Help callback', () => {
+describe('Consultation callback', () => {
   let fixture: ComponentFixture<App>;
   let http: HttpTestingController;
   const root = () => fixture.nativeElement as HTMLElement;
@@ -28,7 +28,7 @@ describe('Help callback', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    await TestBed.inject(Router).navigateByUrl('/help');
+    await TestBed.inject(Router).navigateByUrl('/consult');
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -36,11 +36,8 @@ describe('Help callback', () => {
 
   afterEach(() => http.verify());
 
-  it('offers only a callback and keeps invalid digits with a separate error speaker', () => {
-    expect(root().querySelectorAll('.sound-card .tile')).toHaveLength(1);
-    expect(root().textContent).not.toContain('Записаться на консультацию');
+  it('opens the form directly and keeps invalid digits with a separate error speaker', () => {
     expect(root().querySelector('twc-voice-answer')).toBeNull();
-    click('Позвоните мне');
     enter('+7');
     click('Проверить номер');
     expect(root().querySelector<HTMLInputElement>('input[type="tel"]')!.value).toBe('+7');
@@ -50,7 +47,6 @@ describe('Help callback', () => {
   });
 
   it('asks for consent, sends once and confirms only after the server receipt', () => {
-    click('Позвоните мне');
     enter('8 (999) 000-00-01');
     click('Проверить номер');
     expect(root().querySelector('h1')?.textContent).toContain('Передать номер сотруднику?');
@@ -69,7 +65,6 @@ describe('Help callback', () => {
   });
 
   it('retries a failed send with the same number and idempotency key', () => {
-    click('Позвоните мне');
     enter('+79990000002');
     click('Проверить номер');
     click('Да, передать номер');
@@ -85,11 +80,11 @@ describe('Help callback', () => {
     expect(root().querySelector('h1')?.textContent).toContain('Заявка отправлена');
   });
 
-  it('redirects old consultation links to help and preserves return to the instruction', async () => {
+  it('preserves return from the form to the instruction', async () => {
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/consult?return=%2Finstructions%2F5');
     fixture.detectChanges();
-    expect(router.parseUrl(router.url).root.children['primary'].segments[0].path).toBe('help');
+    expect(router.parseUrl(router.url).root.children['primary'].segments[0].path).toBe('consult');
     expect(router.parseUrl(router.url).queryParams['return']).toBe('/instructions/5');
     expect(root().querySelector('a[href="/instructions/5"]')?.textContent).toContain('Вернуться к инструкции');
     expect(root().textContent).not.toContain('легче сказать');

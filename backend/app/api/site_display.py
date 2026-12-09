@@ -17,7 +17,7 @@ from pydantic import (
 from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 
-from app.api.deps import Admin, Session
+from app.api.deps import Admin, Manager, Session
 from app.models import ScenarioNode, Setting
 from app.models.instructions import Instruction
 
@@ -68,6 +68,8 @@ class SiteRole(BaseModel):
     audio_url: MediaUrl | None = None
     hint_audio_url: MediaUrl | None = None
     icon_url: MediaUrl | None = None
+    consultation_icon_url: MediaUrl | None = None
+    repeat_icon_url: MediaUrl | None = None
     is_hidden: bool = False
     visual_help: StrictBool = Field(
         default_factory=lambda fields: visual_help_defaults.get(fields.get("key"), True)
@@ -84,10 +86,13 @@ class SiteDisplay(BaseModel):
     roles: list[SiteRole]
     donate: SupportButton
     volunteer: SupportButton
+    consultation_url: Url | None = defaults["consultation_url"]
     revision: int = Field(default=0, ge=0)
 
     @model_validator(mode="after")
     def check_roles(self):
+        if self.donate.label == "Пожертвовать":
+            self.donate.label = defaults["donate"]["label"]
         keys = {role.key for role in self.roles}
         titles = {role.title.casefold() for role in self.roles}
         if len(keys) != len(self.roles) or len(titles) != len(self.roles) or len(keys) > 100:
@@ -104,6 +109,7 @@ class SiteDisplay(BaseModel):
         keys = {role.key for role in roles}
         return SiteDisplay(
             roles=roles,
+            consultation_url=self.consultation_url or defaults["consultation_url"],
             revision=self.revision,
             donate=self.donate.model_copy(
                 update={
@@ -112,6 +118,7 @@ class SiteDisplay(BaseModel):
             ),
             volunteer=self.volunteer.model_copy(
                 update={
+                    "url": self.volunteer.url or defaults["volunteer"]["url"],
                     "role_keys": [key for key in self.volunteer.role_keys if key in keys],
                 }
             ),
@@ -151,14 +158,19 @@ async def get_display(session: Session, response: Response) -> SiteDisplay:
     return (await read_display(session)).public()
 
 
+@router.get("/admin/scenario-roles", response_model=list[SiteRole])
+async def scenario_roles(_: Admin, session: Session) -> list[SiteRole]:
+    return (await read_display(session)).roles
+
+
 @router.get("/admin/site-display", response_model=SiteDisplay)
-async def get_admin_display(_: Admin, session: Session, response: Response) -> SiteDisplay:
+async def get_admin_display(_: Manager, session: Session, response: Response) -> SiteDisplay:
     response.headers["Cache-Control"] = "no-store"
     return await read_display(session)
 
 
 @router.put("/admin/site-display", response_model=SiteDisplay)
-async def save_display(payload: SiteDisplay, _: Admin, session: Session) -> SiteDisplay:
+async def save_display(payload: SiteDisplay, _: Manager, session: Session) -> SiteDisplay:
     saved = await lock_display(session)
     previous = SiteDisplay.model_validate_json(saved.value)
     if "revision" in payload.model_fields_set and payload.revision != previous.revision:
@@ -183,14 +195,18 @@ async def save_display(payload: SiteDisplay, _: Admin, session: Session) -> Site
                 )
                 .values(is_published=False)
             )
-    previous_visual_help = {role.key: role.visual_help for role in previous.roles}
+    previous_roles = {role.key: role for role in previous.roles}
     roles = [
-        role.model_copy(update={"visual_help": previous_visual_help[role.key]})
-        if "visual_help" not in role.model_fields_set and role.key in previous_visual_help
-        else role
+        role.model_copy(update={
+            field: getattr(previous_roles[role.key], field)
+            for field in ("visual_help", "consultation_icon_url", "repeat_icon_url")
+            if field not in role.model_fields_set
+        }) if role.key in previous_roles else role
         for role in payload.roles
     ]
     result = payload.model_copy(update={"roles": roles, "revision": previous.revision + 1})
+    if "consultation_url" not in payload.model_fields_set:
+        result.consultation_url = previous.consultation_url
     saved.value = result.model_dump_json()
     await session.commit()
     return result

@@ -1,18 +1,18 @@
-import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
+import { NgOptimizedImage, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { Component, ElementRef, PLATFORM_ID, afterRenderEffect, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { InstructionApi } from '../../core/instruction-api';
-import { SiteDisplayApi, isRoleKey, supportButtons } from '../../core/site-display';
+import { DEFAULT_CONSULTATION_ICON, DEFAULT_REPEAT_ICON, DEFAULT_SITE_DISPLAY, SiteDisplayApi, isRoleKey, supportButtons } from '../../core/site-display';
 import { INSTRUCTION_PREVIEW_KEY, InstructionInput, instructionProgress, linearInstruction, stepAudioBodyStart, stepTitleAudio } from '../../core/instructions';
 import { NavState } from '../../core/nav';
-import { isArasaacPictogram } from '../../core/pictogram-catalog';
+import { isArasaacPictogram, pictogramImageUrl } from '../../core/pictogram-catalog';
 import { ActionDockTemplate } from '../../ui/action-dock';
 import { ReadCard } from '../../ui/read-card';
 import { Spoken } from '../../ui/spoken';
 
 @Component({
-  imports: [RouterLink, ActionDockTemplate, NgTemplateOutlet, ReadCard, Spoken],
+  imports: [RouterLink, ActionDockTemplate, NgTemplateOutlet, NgOptimizedImage, ReadCard, Spoken],
   template: `
     <div class="page page--scroll stack instruction-page">
       @if (instruction.isLoading()) {
@@ -31,7 +31,27 @@ import { Spoken } from '../../ui/spoken';
           <div class="card stack">
             <p><twc-spoken [text]="preview ? 'Можно повторить шаги или закрыть предпросмотр.' : 'Можно выбрать другую тему или повторить.'"
               [recording]="preview ? null : '/kolibri/system-audio/scenario-menu-description.mp3'" systemText /></p>
-            <button type="button" class="btn btn--secondary" (click)="restart()"><twc-spoken text="Повторить шаги" systemButton /></button>
+          </div>
+          <div class="scenario-support" role="group" aria-label="После сценария">
+            @if (!preview) {
+              <a class="btn btn--secondary" [class.scenario-consultation--visual]="visualHelp()" [href]="consultationUrl()">
+                @if (visualHelp()) {
+                  <img [ngSrc]="consultationIcon()" alt="" width="92" height="92" />
+                }
+                <twc-spoken text="Записаться на консультацию" />
+              </a>
+              @for (button of support(); track $index) {
+                @if (button.url) {
+                  <a class="btn btn--secondary" [href]="button.url"><twc-spoken [text]="button.label" /></a>
+                }
+              }
+            }
+            <button type="button" class="btn btn--secondary scenario-repeat" [class.scenario-repeat--visual]="visualHelp()" (click)="restart()">
+              @if (visualHelp()) {
+                <img [ngSrc]="repeatIcon()" alt="" width="56" height="56" />
+              }
+              <twc-spoken text="Повторить шаги" systemButton />
+            </button>
           </div>
         } @else if (step(); as current) {
           <h1 tabindex="-1"><twc-spoken [text]="current.title"
@@ -41,7 +61,7 @@ import { Spoken } from '../../ui/spoken';
           }
           @if (visualHelp() && current.image_url; as image) {
             <div class="image-slot" [class.step-pictogram]="isPictogram(image)" [class.choice-step-image]="current.choices.length > 0">
-              <img [src]="image" class="instruction-photo" alt="" />
+              <img [src]="pictogramImageUrl(image)" class="instruction-photo" alt="" />
             </div>
           }
           @if (current.body.trim()) {
@@ -59,7 +79,7 @@ import { Spoken } from '../../ui/spoken';
                 <li class="sound-card">
                   <button type="button" class="btn instruction-choice" (click)="advance(choice.next_id)">
                     @if (visualHelp() && choice.image_url; as image) {
-                      <img class="choice-pictogram" [src]="image" alt="" width="108" height="108" decoding="async" />
+                      <img class="choice-pictogram" [src]="pictogramImageUrl(image)" alt="" width="108" height="108" decoding="async" />
                     }
                     <twc-spoken [text]="choice.label" [recording]="choice.audio_url ?? null" />
                   </button>
@@ -74,19 +94,6 @@ import { Spoken } from '../../ui/spoken';
     <ng-template #progressBar>
       <div class="instruction-progress" role="progressbar" aria-label="Прогресс сценария"
         [attr.aria-valuenow]="progress()"><span [style.width.%]="animatedProgress()"></span></div>
-    </ng-template>
-    <ng-template twcActions="support">
-      @if (support().length) {
-        <div class="scenario-support" role="group" aria-label="Поддержать Колибри">
-          @for (button of support(); track $index) {
-            @if (button.url) {
-              <a class="btn btn--ghost" [href]="button.url"><twc-spoken [text]="button.label" [systemButton]="button.label === 'Пожертвовать'" /></a>
-            } @else {
-              <button type="button" class="btn btn--ghost" disabled>{{ button.label }}</button>
-            }
-          }
-        </div>
-      }
     </ng-template>
     <ng-template twcActions>
       @if (done() && value()) {
@@ -107,6 +114,7 @@ import { Spoken } from '../../ui/spoken';
   `,
 })
 export class InstructionPlayer {
+  protected readonly pictogramImageUrl = pictogramImageUrl;
   protected readonly isPictogram = (url: string) => url.startsWith('/kolibri/pictograms/')
     || url.startsWith('/api/pictogram-images/') || isArasaacPictogram(url);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -124,6 +132,11 @@ export class InstructionPlayer {
   });
   protected readonly instruction = inject(InstructionApi).get(this.id);
   protected readonly value = computed(() => this.previewDraft ?? (this.instruction.hasValue() ? this.instruction.value() : null));
+  protected readonly consultationUrl = computed(() =>
+    this.siteDisplay.display().consultation_url ?? DEFAULT_SITE_DISPLAY.consultation_url);
+  private readonly role = computed(() => this.siteDisplay.role(this.value()?.audience, this.preview));
+  protected readonly consultationIcon = computed(() => pictogramImageUrl(this.role()?.consultation_icon_url ?? DEFAULT_CONSULTATION_ICON));
+  protected readonly repeatIcon = computed(() => pictogramImageUrl(this.role()?.repeat_icon_url ?? DEFAULT_REPEAT_ICON));
   protected readonly support = computed(() => {
     const role = this.value()?.audience;
     return role && this.step() ? supportButtons(this.siteDisplay.display(), role) : [];
@@ -163,7 +176,14 @@ export class InstructionPlayer {
   protected readonly animatedProgress = computed(() => this.progressFrame() ?? this.progress());
 
   constructor() {
-    if (this.preview) this.siteDisplay.adminResource();
+    if (this.preview) this.siteDisplay.scenarioRoles();
+    effect((cleanup) => {
+      const audience = this.value()?.audience ?? null;
+      this.nav.instructionAudience.set(audience);
+      cleanup(() => {
+        if (this.nav.instructionAudience() === audience) this.nav.instructionAudience.set(null);
+      });
+    });
 
     effect((cleanup) => {
       const back = () => this.previous();

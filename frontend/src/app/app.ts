@@ -35,17 +35,28 @@ export class App {
     const view = this.dock.view();
     return view && view.route === this.router.routerState.root.firstChild ? view.template : null;
   });
-  protected readonly supportTemplate = computed(() => {
-    this.url();
-    const view = this.dock.support();
-    return view && view.route === this.router.routerState.root.firstChild ? view.template : null;
-  });
+  protected readonly isHome = computed(() => this.path() === '/sections');
   protected readonly isAdmin = computed(() => this.path().startsWith('/admin') && this.path() !== '/admin/preview');
+  protected readonly activeAudience = computed(() => {
+    const { queryParamMap } = this.router.parseUrl(this.url());
+    const [, section, id] = this.path().split('/');
+    const instructionAudience = (section === 'instructions' && id) || this.path() === '/admin/preview'
+      ? this.nav.instructionAudience() : null;
+    const returned = queryParamMap.get('return')?.split('?') ?? [];
+    const returnRole = returned[0]?.split('/')[1];
+    const returnAudience = new URLSearchParams(returned[1]).get('audience');
+    return [instructionAudience, section, queryParamMap.get('audience'), returnRole, returnAudience]
+      .find(isRoleKey) ?? null;
+  });
+  protected readonly showHelp = computed(() =>
+    this.activeAudience() !== 'parents' && this.activeAudience() !== 'specialists');
+  protected readonly preferencesLink = computed(() => ({ return: this.url(), audience: this.activeAudience() }));
   protected readonly helpLink = computed(() =>
     this.path() === '/help' ? this.router.parseUrl(this.url()).queryParams : { return: this.url() },
   );
 
   constructor() {
+    effect(() => this.prefs.audience.set(this.activeAudience()));
     effect(() => {
       this.url();
       this.speech.stop();

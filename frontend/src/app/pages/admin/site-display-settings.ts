@@ -3,17 +3,19 @@ import { FormsModule } from '@angular/forms';
 import { errorText } from '../../core/admin-api';
 import { INSTRUCTION_MEDIA_MAX_BYTES, InstructionApi } from '../../core/instruction-api';
 import { localId } from '../../core/local-id';
-import { DEFAULT_SITE_DISPLAY, SUPPORT_KINDS, SiteDisplay, SiteDisplayApi, SiteRole, SupportButton, SupportKind, roleVisualHelp } from '../../core/site-display';
+import { DEFAULT_CONSULTATION_ICON, DEFAULT_REPEAT_ICON, DEFAULT_SITE_DISPLAY, SUPPORT_KINDS, SiteDisplay, SiteDisplayApi, SiteRole, SupportButton, SupportKind, roleVisualHelp } from '../../core/site-display';
+import { PictogramThumbnail } from '../../ui/pictogram-thumbnail';
 import { RolePictogram } from '../../ui/role-pictogram';
 import { AudioPreview } from './audio-preview';
 import { MicrophoneDialog } from './microphone-dialog';
-import { RolePictogramDialog } from './role-pictogram-dialog';
+import { PictogramDialog } from './pictogram-dialog';
 
 type RoleAudioField = 'audio_url' | 'hint_audio_url';
+type RolePictogramField = 'icon_url' | 'consultation_icon_url' | 'repeat_icon_url';
 
 @Component({
   selector: 'twc-site-display-settings',
-  imports: [FormsModule, AudioPreview, MicrophoneDialog, RolePictogram, RolePictogramDialog],
+  imports: [FormsModule, AudioPreview, MicrophoneDialog, RolePictogram, PictogramDialog, PictogramThumbnail],
   templateUrl: './site-display-settings.html',
   styles: [`
     .display-settings { margin-block: 20px 28px; }
@@ -44,6 +46,7 @@ type RoleAudioField = 'audio_url' | 'hint_audio_url';
       margin-block-start: 10px; font-size: .9rem; font-weight: 600; cursor: pointer; }
     .visual-help input { inline-size: 18px; block-size: 18px; flex: none; accent-color: var(--primary); }
     .visual-help-hint { margin: 0; font-size: .86rem; }
+    .visual-help-icons { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 8px; }
     .audio-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin-inline-end: -8px; }
     .audio-links__label { font-size: .85rem; color: var(--muted); margin-inline-end: 2px; }
     .button-editors { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); margin-block-start: 12px; }
@@ -84,7 +87,17 @@ export class SiteDisplaySettings {
   private readonly savedKeys = computed(() =>
     new Set(this.resource.hasValue() ? this.resource.value().roles.map(({ key }) => key) : []));
   protected readonly busy = signal(false);
-  protected readonly pictogramRole = signal<string | null>(null);
+  protected readonly pictogramTarget = signal<{ key: string; field: RolePictogramField } | null>(null);
+  protected readonly completionPictograms = [
+    {
+      field: 'consultation_icon_url', fallback: DEFAULT_CONSULTATION_ICON,
+      label: 'Изменить пиктограмму консультации', title: 'Пиктограмма записи на консультацию',
+    },
+    {
+      field: 'repeat_icon_url', fallback: DEFAULT_REPEAT_ICON,
+      label: 'Изменить пиктограмму повтора', title: 'Пиктограмма кнопки «Повторить шаги»',
+    },
+  ] as const;
   protected readonly hasNewRole = computed(() => this.draft().roles.some((role) => !this.savedKeys().has(role.key)));
   protected readonly roleFields = [
     { text: 'title', audio: 'audio_url', label: 'Название роли', audioLabel: 'Озвучка названия', limit: 120 },
@@ -134,6 +147,11 @@ export class SiteDisplaySettings {
     }));
   }
 
+  protected editConsultationUrl(url: string): void {
+    this.message.set('');
+    this.draft.update((display) => ({ ...display, consultation_url: url.trim() || null }));
+  }
+
   protected editButton(kind: SupportKind, patch: Partial<SupportButton>): void {
     this.message.set('');
     this.draft.update((display) => ({ ...display, [kind]: { ...display[kind], ...patch } }));
@@ -147,8 +165,8 @@ export class SiteDisplaySettings {
   }
 
   protected usePictogram(url: string | null): void {
-    const key = this.pictogramRole();
-    if (key) this.editRole(key, 'icon_url', url);
+    const target = this.pictogramTarget();
+    if (target) this.editRole(target.key, target.field, url);
   }
 
   protected upload(key: string, field: RoleAudioField, input: HTMLInputElement): void {

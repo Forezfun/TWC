@@ -1,6 +1,6 @@
 import express from 'express';
 import { createServer } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +26,7 @@ const requestSteps = {
 const noConsultationReason = 'Клиенту не нужна консультация';
 const demoEmail = 'demo@kolibri.test';
 const demoPassword = 'kolibri-demo';
-const cleanUser = ({ password, is_archived = false, ...user }) => ({ ...user, is_archived });
+const cleanUser = ({ password, is_archived = false, role = 'admin', ...user }) => ({ ...user, is_archived, role });
 const ordered = (rows) => [...rows].sort((a, b) => a.position - b.position || a.id - b.id);
 const error = (res, code, detail) => res.status(code).json({ detail });
 const allocate = (store, collection) => store.sequence[collection]++;
@@ -195,11 +195,26 @@ export function createMockApi(dataFile) {
   const registrationOpen = () => store.settings.find((item) => item.key === 'registration_open')?.value !== 'false';
   const published = (audience) => store.instructions.filter((item) =>
     item.is_published && visibleRole(item.audience) && (!audience || audience === item.audience));
+  const keys = () => store.api_keys ??= [];
+  const digest = key => createHash('sha256').update(key).digest('hex');
+  const draftOnly = (req, res, next) => {
+    if (res.locals.educatorKey) return error(res, 403, 'Ключ педагога позволяет сохранять черновики.');
+    next();
+  };
+  const manager = (_req, res, next) => {
+    if (res.locals.educatorKey || res.locals.user.role === 'educator') {
+      return error(res, 403, 'Доступно только администратору.');
+    }
+    next();
+  };
   const admin = (req, res, next) => {
     const auth = req.get('authorization') ?? '';
-    const user = find('users', sessions.get(auth.slice(7)));
-    if (!auth.startsWith('Bearer ') || !user?.is_active || user.is_archived) return error(res, 401, 'Войдите в админку.');
+    const key = req.get('x-api-key');
+    const stored = !auth && key ? keys().find(row => row.digest === digest(key)) : null;
+    const user = find('users', auth.startsWith('Bearer ') ? sessions.get(auth.slice(7)) : stored?.owner_id);
+    if (!user?.is_active || user.is_archived) return error(res, 401, 'Войдите в админку.');
     res.locals.user = user;
+    res.locals.educatorKey = !!stored && (stored.scope === 'educator' || user.role === 'educator');
     next();
   };
   const visibleTree = (audience) => {
@@ -352,9 +367,10 @@ export function createMockApi(dataFile) {
     if (!answer) return error(res, 404, 'Аудиоответ не найден.');
     res.set('X-Content-Type-Options', 'nosniff').type(answer.mime_type).send(Buffer.from(answer.data_base64, 'base64'));
   });
-  app.get('/api/admin/site-display', (_req, res) => res.json({ revision: 0, ...display() }));
-  app.put('/api/admin/site-display', (req, res) => {
-    const value = normalizeDisplay(req.body, display().roles);
+  app.get('/api/admin/scenario-roles', (_req, res) => res.json(display().roles));
+  app.get('/api/admin/site-display', manager, (_req, res) => res.json({ revision: 0, ...display() }));
+  app.put('/api/admin/site-display', manager, (req, res) => {
+    const value = normalizeDisplay(req.body, display());
     if (!value) return error(res, 422, 'Проверьте названия ролей и ссылки кнопок.');
     const revision = display().revision ?? 0;
     if (req.body.revision !== undefined && req.body.revision !== revision) {
@@ -376,11 +392,22 @@ export function createMockApi(dataFile) {
     }
     return res.json(value);
   });
-  app.get('/api/admin/pictograms', (_req, res) => res.json({
-    sets: [...catalog.sets, ...imported.map(({ set }) => set)],
-    pictograms: [...catalog.pictograms, ...imported.flatMap(({ pictograms }) => pictograms)],
-    selection: store.pictogram_selection ?? DEFAULT_PICTOGRAM_SELECTION,
-  }));
+  app.get('/api/admin/pictograms', (req, res) => {
+    const selection = store.pictogram_selection ?? DEFAULT_PICTOGRAM_SELECTION;
+    const pictograms = [...catalog.pictograms, ...imported.flatMap((item) => item.pictograms)];
+    if (req.query.scope === 'selected') {
+      const selected = new Set(selection.pictogram_ids);
+      return res.json({ sets: [], pictograms: pictograms.filter(({ id }) => selected.has(id)), selection });
+    }
+    const sets = [...catalog.sets, ...imported.map(({ set }) => set)];
+    const partial = req.query.scope === 'light' && selection.set_id !== ARASAAC_SET_ID;
+    return res.json({
+      sets: partial ? sets.map((set) => set.id === ARASAAC_SET_ID ? { ...set, pictogram_ids: [] } : set) : sets,
+      pictograms: partial ? pictograms.filter(({ id }) => !id.startsWith('arasaac-')) : pictograms,
+      selection,
+      partial,
+    });
+  });
   app.put('/api/admin/pictograms', (req, res) => {
     const { set_id, pictogram_ids } = req.body ?? {};
     const set = catalog.sets.find(({ id }) => id === set_id) ?? imported.find(({ set }) => set.id === set_id)?.set;
@@ -413,8 +440,38 @@ export function createMockApi(dataFile) {
     writeFileSync(join(mediaDirectory, name), req.body, { flag: 'wx', mode: 0o600 });
     res.status(201).json({ url: '/api/instruction-media/' + name });
   });
-  app.get('/api/admin/me', (_req, res) => res.json(cleanUser(res.locals.user)));
-  app.post('/api/admin/me/password', (req, res) => {
+  const visibleKey = (res, key) => {
+    const user = res.locals.user;
+    return user.role !== 'educator' && !res.locals.educatorKey
+      || key.scope === 'educator' && key.owner_id === user.id;
+  };
+  const keyRecord = ({ digest, ...row }) => row;
+  app.get('/api/admin/api-keys', (_req, res) => res.json(keys().filter(key => visibleKey(res, key)).map(keyRecord)));
+  app.post('/api/admin/api-keys', (req, res) => {
+    const user = res.locals.user;
+    const limited = user.role === 'educator' || res.locals.educatorKey;
+    const scope = req.query.scope ?? (req.query.full_access === 'true' ? 'admin' : limited ? 'educator' : 'draft');
+    if (!['draft', 'admin', 'educator'].includes(scope)) return error(res, 422, 'Выберите тип ключа.');
+    if (limited && scope !== 'educator') return error(res, 403, 'Доступен только ключ педагога.');
+    const key = 'twc_' + scope + '_' + randomBytes(32).toString('base64url');
+    const id = Math.max(0, ...keys().map(row => row.id)) + 1;
+    const row = { id, scope, hint: key.slice(-8), owner_id: scope === 'draft' ? null : user.id,
+      digest: digest(key), created_at: timestamp() };
+    keys().unshift(row);
+    save();
+    res.status(201).json({ ...keyRecord(row), key });
+  });
+  app.delete('/api/admin/api-keys/:id', (req, res) => {
+    const index = keys().findIndex(key => key.id === Number(req.params.id) && visibleKey(res, key));
+    if (index < 0) return error(res, 404, 'Ключ не найден.');
+    keys().splice(index, 1);
+    save();
+    res.sendStatus(204);
+  });
+  app.get('/api/admin/me', (_req, res) => res.json({
+    ...cleanUser(res.locals.user), ...(res.locals.educatorKey ? { role: 'educator' } : {}),
+  }));
+  app.post('/api/admin/me/password', draftOnly, (req, res) => {
     const { current_password, new_password } = req.body ?? {};
     if (res.locals.user.password !== current_password || typeof new_password !== 'string' || new_password.length < 8) {
       return error(res, 422, 'Проверьте текущий пароль и новый пароль.');
@@ -427,16 +484,27 @@ export function createMockApi(dataFile) {
     const archived = req.query.archived === 'true';
     return res.json(store.users.filter((user) => Boolean(user.is_archived) === archived).map(cleanUser));
   });
-  app.post('/api/admin/users', (req, res) => {
-    const { email, name, password } = req.body ?? {};
+  app.post('/api/admin/users', manager, (req, res) => {
+    const { email, name, password, role = 'admin' } = req.body ?? {};
+    if (!roleValid(role)) return error(res, 422, 'Выберите роль сотрудника.');
     if (!email || !name || typeof password !== 'string' || password.length < 8) return error(res, 422, 'Заполните данные сотрудника.');
     if (store.users.some((u) => u.email === email)) return error(res, 409, 'Такая почта уже используется.');
-    const u = { id: allocate(store, 'users'), email, name, password, is_active: true, created_at: timestamp() };
+    const u = { id: allocate(store, 'users'), email, name, password, role, is_active: true, created_at: timestamp() };
     store.users.push(u);
     save();
     res.status(201).json(cleanUser(u));
   });
-  app.patch('/api/admin/users/:id/active', (req, res) => {
+  const roleValid = role => role === 'admin' || role === 'educator';
+  app.patch('/api/admin/users/:id/role', manager, (req, res) => {
+    const u = find('users', req.params.id);
+    if (!u) return error(res, 404, 'Сотрудник не найден.');
+    if (u.id === res.locals.user.id) return error(res, 400, 'Нельзя изменить собственную роль.');
+    if (!roleValid(req.body?.role)) return error(res, 422, 'Выберите роль сотрудника.');
+    u.role = req.body.role;
+    save();
+    res.json(cleanUser(u));
+  });
+  app.patch('/api/admin/users/:id/active', manager, (req, res) => {
     const u = find('users', req.params.id);
     if (!u) return error(res, 404, 'Сотрудник не найден.');
     if (u.id === res.locals.user.id && req.query.active === 'false') return error(res, 422, 'Нельзя отключить собственную учётную запись.');
@@ -445,7 +513,7 @@ export function createMockApi(dataFile) {
     save();
     res.json(cleanUser(u));
   });
-  app.patch('/api/admin/users/:id/archive', (req, res) => {
+  app.patch('/api/admin/users/:id/archive', manager, (req, res) => {
     const u = find('users', req.params.id);
     if (!u) return error(res, 404, 'Сотрудник не найден.');
     if (u.id === res.locals.user.id) return error(res, 400, 'Нельзя архивировать собственную учётную запись.');
@@ -463,6 +531,16 @@ export function createMockApi(dataFile) {
   });
   app.get('/api/admin/instructions', (req, res) => res.json(store.instructions.filter((i) => !req.query.audience || i.audience === req.query.audience)));
   app.get('/api/admin/instruction-topics', (_req, res) => res.json(store.topics));
+  app.delete('/api/admin/instruction-topics/:id', (req, res) => {
+    const id = Number(req.params.id);
+    if (!find('topics', id)) return error(res, 404, 'Тема не найдена.');
+    if (store.instructions.some(row => row.topic_id === id)) {
+      return error(res, 409, 'Перенесите сценарии в другую тему, затем удалите эту тему.');
+    }
+    store.topics = store.topics.filter(topic => topic.id !== id);
+    save();
+    res.sendStatus(204);
+  });
   const writeTopic = (req, res, existing) => {
     const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
     const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
@@ -496,6 +574,9 @@ export function createMockApi(dataFile) {
   });
   const writeInstruction = (req, res, existing) => {
     const i = req.body;
+    if (res.locals.educatorKey && (existing?.is_published || i?.is_published)) {
+      return error(res, 403, 'Ключ педагога позволяет сохранять черновики.');
+    }
     if (!validInstruction(i) || !roleExists(i.audience)) return error(res, 422, 'Проверьте роль, шаги и заполненные поля.');
     if (!i.topic_id || !find('topics', i.topic_id)) return error(res, 422, 'Выберите существующую тему.');
     if (i.is_published) {
@@ -521,15 +602,31 @@ export function createMockApi(dataFile) {
     const i = find('instructions', req.params.id);
     return i ? writeInstruction(req, res, i) : error(res, 404, 'Инструкция не найдена.');
   });
-  app.delete('/api/admin/instructions/:id', (req, res) => {
-    if (!find('instructions', req.params.id)) return error(res, 404, 'Инструкция не найдена.');
-    store.instructions = store.instructions.filter((i) => i.id !== Number(req.params.id));
+  function removeInstructions(ids, res) {
+    const rows = ids.map(id => find('instructions', id));
+    if (rows.some(row => !row)) return error(res, 404, 'Сценарий не найден.');
+    if (res.locals.educatorKey && rows.some(row => row.is_published)) {
+      return error(res, 403, 'Ключ педагога позволяет удалять только черновики.');
+    }
+    const removed = new Set(ids);
+    store.instructions = store.instructions.filter(row => !removed.has(row.id));
     save();
     res.sendStatus(204);
+  }
+  app.post('/api/admin/instructions/bulk-delete', (req, res) => {
+    const ids = req.body?.ids;
+    if (!Array.isArray(ids) || !ids.length || ids.length > 500 || !ids.every(Number.isSafeInteger)) {
+      return error(res, 422, 'Выберите от 1 до 500 сценариев.');
+    }
+    return removeInstructions(ids, res);
   });
+  app.delete('/api/admin/instructions/:id', (req, res) => removeInstructions([Number(req.params.id)], res));
   app.get('/api/admin/nodes', (req, res) => res.json(ordered(store.nodes.filter((n) => !req.query.audience || n.audience === req.query.audience))));
   const saveNode = (req, res, existing) => {
     const { audience, parent_id, kind, title, body, image_url, audio_url, link_url, position, is_published } = { ...existing, ...req.body };
+    if (res.locals.educatorKey && (existing?.is_published || is_published !== false)) {
+      return error(res, 403, 'Ключ педагога позволяет сохранять черновики.');
+    }
     if (!audiences.has(audience) || typeof title !== 'string' || !title.trim() || title.length > 120
         || !['menu', 'answer', 'consult', 'donate', 'volunteer', 'link'].includes(kind)) return error(res, 422, 'Проверьте название и тип раздела.');
     const seen = new Set(existing ? [existing.id] : []);
@@ -550,7 +647,7 @@ export function createMockApi(dataFile) {
     const n = find('nodes', req.params.id);
     return n ? saveNode(req, res, n) : error(res, 404, 'Раздел не найден.');
   });
-  app.delete('/api/admin/nodes/:id', (req, res) => {
+  app.delete('/api/admin/nodes/:id', draftOnly, (req, res) => {
     const node = find('nodes', req.params.id);
     if (!node) return error(res, 404, 'Раздел не найден.');
     const ids = new Set([node.id]);
@@ -566,8 +663,8 @@ export function createMockApi(dataFile) {
     save();
     res.sendStatus(204);
   });
-  app.get('/api/admin/settings', (_req, res) => res.json(store.settings));
-  app.put('/api/admin/settings/:key', (req, res) => {
+  app.get('/api/admin/settings', manager, (_req, res) => res.json(store.settings));
+  app.put('/api/admin/settings/:key', manager, (req, res) => {
     const { value, description = null } = req.body ?? {};
     if (typeof value !== 'string') return error(res, 422, 'Введите значение.');
     const setting = { key: req.params.key, value, description };

@@ -72,6 +72,14 @@ export class InstructionApi {
       : this.http.post<Instruction>(this.api.url('/admin/instructions'), payload);
   }
 
+  removeMany(ids: number[]) {
+    return this.http.post<void>(this.api.url('/admin/instructions/bulk-delete'), { ids });
+  }
+
+  removeTopic(id: number) {
+    return this.http.delete<void>(this.api.url('/admin/instruction-topics/' + id));
+  }
+
   remove(id: number) {
     return this.http.delete<void>(this.api.url('/admin/instructions/' + id));
   }

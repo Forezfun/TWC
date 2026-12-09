@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { SiteDisplayApi } from '../../core/site-display';
@@ -8,14 +8,13 @@ import { INSTRUCTION_MEDIA_MAX_BYTES, InstructionApi } from '../../core/instruct
 import { INSTRUCTION_PREVIEW_KEY, Instruction, InstructionInput, InstructionStep, InstructionTopic, StepChoice, checkInstruction, stepAudioBodyStart, stepTitleAudio } from '../../core/instructions';
 import { localId } from '../../core/local-id';
 import { PictogramApi } from '../../core/pictogram-api';
-import { PICTOGRAM_CATEGORIES, PictogramCategory, isArasaacPictogram } from '../../core/pictogram-catalog';
+import { isArasaacPictogram, pictogramImageUrl } from '../../core/pictogram-catalog';
 import { Speech } from '../../core/speech';
 import { searchScenarios } from '../../core/text-search';
 import { ArasaacCredit } from '../../ui/arasaac-credit';
 import { PictogramThumbnail } from '../../ui/pictogram-thumbnail';
 import { layoutGraph } from './instruction-graph';
-import { PictogramPages } from './pictogram-pages';
-import { pictogramSearch } from './pictogram-search';
+import { PictogramPicker } from './pictogram-picker';
 import { MicrophoneDialog } from './microphone-dialog';
 import { CardColorPicker } from './card-color-picker';
 import { AudioPreview } from './audio-preview';
@@ -25,7 +24,6 @@ type StepMediaSlot = { scope: 'step'; field: 'image_url' | 'audio_url' | 'title_
 type TopicMediaSlot = { scope: 'topic'; field: 'title_audio_url' | 'icon_url' };
 type MediaSlot = ScenarioMediaSlot | StepMediaSlot | TopicMediaSlot;
 type MediaTarget = ScenarioMediaSlot | (TopicMediaSlot & { session: number }) | (StepMediaSlot & { stepId: string });
-type SymbolCategory = 'Все' | PictogramCategory;
 type DraftSnapshot = { item: InstructionInput; stepId: string | null };
 type HistoryDirection = 'undo' | 'redo';
 
@@ -34,7 +32,7 @@ function newStep(): InstructionStep {
 }
 
 @Component({
-  imports: [RouterLink, NgTemplateOutlet, FormsModule, ArasaacCredit, PictogramPages, PictogramThumbnail, MicrophoneDialog, AudioPreview, CardColorPicker],
+  imports: [RouterLink, NgTemplateOutlet, FormsModule, ArasaacCredit, PictogramPicker, PictogramThumbnail, MicrophoneDialog, AudioPreview, CardColorPicker],
   templateUrl: './instructions.html',
   styleUrl: './instructions.scss',
   host: { '(window:keydown)': 'historyKey($event)', '(focusout)': 'finishTyping()' },
@@ -46,6 +44,9 @@ export class AdminInstructions {
   protected readonly topics = this.api.adminTopics();
   protected readonly filter = signal<number | null>(null);
   protected readonly scenarioQuery = signal('');
+  protected readonly selectedScenarios = signal(new Set<number>());
+  protected readonly selectedVisible = computed(() => this.listed()
+    .map(item => item.id).filter(id => this.selectedScenarios().has(id)));
   protected readonly topicDraft = signal<(Omit<InstructionTopic, 'id'> & { id?: number }) | null>(null);
   private topicSession = 0;
   protected readonly choosingTopicIcon = signal(false);
@@ -59,36 +60,12 @@ export class AdminInstructions {
     return searchScenarios(candidates, this.scenarioQuery());
   });
   protected readonly view = signal<'step' | 'graph'>('step');
-  protected readonly symbolQuery = signal('');
-  protected readonly symbolCategory = signal<SymbolCategory>('Все');
   protected readonly symbolChoice = signal<string | null>(null);
   protected readonly selectedSymbol = computed(() => {
     const step = this.step();
     return this.symbolChoice() ? step?.choices.find((choice) => choice.id === this.symbolChoice())?.image_url : step?.image_url;
   });
-  protected readonly activeSymbols = computed(() => {
-    if (!this.pictogramLibrary.hasValue()) return [];
-    const { pictograms, selection } = this.pictogramLibrary.value();
-    const selected = new Set(selection.pictogram_ids);
-    return pictograms.filter((symbol) => selected.has(symbol.id));
-  });
-  protected readonly categories = computed<readonly SymbolCategory[]>(() => {
-    const available = new Set(this.activeSymbols().map((symbol) => symbol.category));
-    return ['Все', ...PICTOGRAM_CATEGORIES.filter((category) => available.has(category))];
-  });
-  private readonly symbolCandidates = computed(() => {
-    const category = this.symbolCategory();
-    const items = this.activeSymbols();
-    return category === 'Все' ? items : items.filter((symbol) => symbol.category === category);
-  });
-  protected readonly visibleSymbols = pictogramSearch(this.symbolCandidates, this.symbolQuery);
-  protected readonly symbolPageSize = 24;
-  protected readonly symbolPage = linkedSignal({ source: this.visibleSymbols, computation: () => 0 });
-  protected readonly pageSymbols = computed(() => {
-    const start = this.symbolPage() * this.symbolPageSize;
-    return this.visibleSymbols().slice(start, start + this.symbolPageSize);
-  });
-  protected readonly arasaacInLibrary = computed(() => this.pageSymbols().some((symbol) => isArasaacPictogram(symbol.url)));
+  protected readonly pictogramImageUrl = pictogramImageUrl;
   protected readonly arasaacInDraft = computed(() => this.draft()?.steps.some((step) =>
     isArasaacPictogram(step.image_url) || step.choices.some((choice) => isArasaacPictogram(choice.image_url))) ?? false);
   private readonly microphone = viewChild.required(MicrophoneDialog);
@@ -98,9 +75,9 @@ export class AdminInstructions {
     const from = stepAudioBodyStart(this.step());
     return from ? { from, to: 1 } : null;
   });
-  protected readonly roleConfig = inject(SiteDisplayApi).adminResource();
+  protected readonly roleConfig = inject(SiteDisplayApi).scenarioRoles();
   protected readonly audiences = computed(() => this.roleConfig.hasValue()
-    ? this.roleConfig.value().roles : []);
+    ? this.roleConfig.value() : []);
   protected readonly audienceExists = (key: string) => this.audiences().some((role) => role.key === key);
   protected readonly draft = signal<InstructionInput | null>(null);
   protected readonly history = signal<{ undo: DraftSnapshot[]; redo: DraftSnapshot[] }>({ undo: [], redo: [] });
@@ -498,6 +475,45 @@ export class AdminInstructions {
         this.busy.set(false);
         this.notify(errorText(e), true);
       },
+    });
+  }
+
+  protected toggleScenario(id: number, checked: boolean): void {
+    this.selectedScenarios.update(current => {
+      const next = new Set(current);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  protected removeSelected(): void {
+    const ids = this.selectedVisible();
+    if (!ids.length || this.busy() || !confirm(`Удалить выбранные сценарии? Количество: ${ids.length}.`)) return;
+    this.busy.set(true);
+    this.api.removeMany(ids).subscribe({
+      next: () => {
+        this.selectedScenarios.set(new Set());
+        this.list.reload();
+        this.busy.set(false);
+        this.notify('Выбранные сценарии удалены.');
+      },
+      error: (error: unknown) => { this.busy.set(false); this.notify(errorText(error), true); },
+    });
+  }
+
+  protected removeTopic(topic: InstructionTopic): void {
+    if (this.busy() || !confirm(`Удалить тему «${topic.title}»?`)) return;
+    this.busy.set(true);
+    this.api.removeTopic(topic.id).subscribe({
+      next: () => {
+        if (this.filter() === topic.id) this.filter.set(null);
+        if (this.topicDraft()?.id === topic.id) this.closeTopic();
+        this.topics.reload();
+        this.busy.set(false);
+        this.notify('Тема удалена.');
+      },
+      error: (error: unknown) => { this.busy.set(false); this.notify(errorText(error), true); },
     });
   }
 

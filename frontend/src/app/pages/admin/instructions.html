@@ -145,7 +145,7 @@
           @for (s of item.steps; track s.id; let i = $index) {
             <button type="button" class="step-tile" [attr.aria-pressed]="stepId() === s.id" [disabled]="busy()" (click)="editStep(s.id)">
               <div class="step-tile__picture">
-                @if (s.image_url; as image) { <img [src]="image" alt="" loading="lazy" decoding="async" /> }
+                @if (s.image_url; as image) { <img [src]="pictogramImageUrl(image)" alt="" loading="lazy" decoding="async" /> }
               </div>
               <strong>Шаг {{ i + 1 }}. {{ s.title || 'Без названия' }}</strong>
               <small>{{ s.choices.length ? 'Вариантов ответа: ' + s.choices.length : s.next_id ? 'Следующий шаг' : 'Конец' }}</small>
@@ -171,7 +171,7 @@
                 <div class="situation-grid">
                   <div class="stack">
                     <div class="step-picture">
-                      @if (s.image_url; as image) { <img [src]="image" alt="" /> } @else { <span>Пиктограмма</span> }
+                      @if (s.image_url; as image) { <img [src]="pictogramImageUrl(image)" alt="" /> } @else { <span>Пиктограмма</span> }
                     </div>
                     <button type="button" class="btn btn--secondary btn--sm" [attr.aria-pressed]="!symbolChoice()" (click)="symbolChoice.set(null)">Пиктограмма шага</button>
                     <label class="btn btn--secondary btn--sm file-button">
@@ -224,7 +224,7 @@
                   <div class="card answer-row">
                     <button type="button" class="btn btn--ghost btn--sm answer-symbol" [attr.aria-label]="'Пиктограмма ответа ' + (index + 1)"
                       [attr.aria-pressed]="symbolChoice() === choice.id" (click)="symbolChoice.set(choice.id)">
-                      @if (choice.image_url; as image) { <img [src]="image" alt="" width="34" height="34" /> }
+                      @if (choice.image_url; as image) { <img [src]="pictogramImageUrl(image)" alt="" width="34" height="34" /> }
                       @else { <span aria-hidden="true">＋</span> }
                     </button>
                     <label class="field"><span>Текст ответа {{ index + 1 }}</span>
@@ -286,7 +286,7 @@
                     [attr.aria-pressed]="stepId() === node.step.id" [disabled]="busy()" (click)="stepId.set(node.step.id)">
                     <small>{{ node.step.id === item.start_step_id ? 'Начало сценария' : 'Шаг ' + node.number }}</small>
                     <strong>{{ node.step.title || 'Шаг без названия' }}</strong>
-                    @if (node.step.image_url; as image) { <img [src]="image" alt="" loading="lazy" decoding="async" /> }
+                    @if (node.step.image_url; as image) { <img [src]="pictogramImageUrl(image)" alt="" loading="lazy" decoding="async" /> }
                   </button>
                 }
                 @if (layout.finish; as finish) {
@@ -343,10 +343,14 @@
       @if (topics.error()) { <p role="alert">Не удалось загрузить темы.</p> }
       <button type="button" class="tree-item" [class.active]="filter() === null" (click)="filter.set(null)">Все сценарии</button>
       @for (topic of topicItems(); track topic.id) {
-        <div class="editor-actions">
-          <button type="button" class="tree-item topic-filter" [class.active]="filter() === topic.id" (click)="filter.set(topic.id)">{{ topic.title }}</button>
-          <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()"
-            [attr.aria-label]="'Изменить тему «' + topic.title + '»'" (click)="editTopic(topic)">Изменить</button>
+        <div class="topic-row">
+          <button type="button" class="tree-item" [class.active]="filter() === topic.id" (click)="filter.set(topic.id)">{{ topic.title }}</button>
+          <div class="topic-row__actions">
+            <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()"
+              [attr.aria-label]="'Изменить тему «' + topic.title + '»'" (click)="editTopic(topic)">Изменить</button>
+            <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()"
+              [attr.aria-label]="'Удалить тему «' + topic.title + '»'" (click)="removeTopic(topic)">Удалить</button>
+          </div>
         </div>
       }
     </section>
@@ -362,11 +366,23 @@
           <input class="input" type="search" placeholder="Введите название или ключевое слово" maxlength="80"
             [value]="scenarioQuery()" (input)="scenarioQuery.set($event.target.value)" />
         </label>
-        @for (item of listed(); track item.id) {
-          <button type="button" class="tree-item scenario-row" [disabled]="busy()" (click)="select(item)">
-            <span>{{ item.title || 'Без названия' }}</span>
-            <span class="pill">{{ item.is_published ? 'На сайте' : 'Черновик' }}</span>
+        @if (selectedVisible().length) {
+          <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()" (click)="removeSelected()">
+            Удалить выбранные ({{ selectedVisible().length }})
           </button>
+        }
+        @for (item of listed(); track item.id) {
+          <div class="scenario-selection">
+            <label>
+              <input type="checkbox" [disabled]="busy()" [checked]="selectedScenarios().has(item.id)"
+                [attr.aria-label]="'Выбрать сценарий «' + (item.title || 'Без названия') + '»'"
+                (change)="toggleScenario(item.id, $event.target.checked)" />
+            </label>
+            <button type="button" class="tree-item scenario-row" [disabled]="busy()" (click)="select(item)">
+              <span>{{ item.title || 'Без названия' }}</span>
+              <span class="pill">{{ item.is_published ? 'На сайте' : 'Черновик' }}</span>
+            </button>
+          </div>
         } @empty { <p role="status">{{ scenarioQuery().trim() ? 'Сценарии не найдены.' : 'Сценариев пока нет.' }}</p> }
       }
     </section>
@@ -399,41 +415,15 @@
 </ng-template>
 
 <ng-template #symbolPicker let-forTopic="forTopic">
-  @if (pictogramLibrary.isLoading()) {
-    <p role="status">Загружаем пиктограммы…</p>
-  } @else if (pictogramLibrary.error()) {
-    <p role="alert">Не удалось загрузить пиктограммы.</p>
-    <button type="button" class="btn btn--secondary btn--sm" (click)="pictogramLibrary.reload()">Повторить</button>
-  } @else if (!activeSymbols().length) {
-    <p>Выберите пиктограммы для редактора во вкладке «Пиктограммы».</p>
-  } @else {
-    <input class="input" type="search" placeholder="Поиск пиктограмм…" aria-label="Поиск пиктограмм" maxlength="80"
-      [value]="symbolQuery()" (input)="symbolQuery.set($event.target.value)" />
-    <div class="symbol-filters" role="group" aria-label="Категории пиктограмм">
-      @for (category of categories(); track category) {
-        <button type="button" class="btn btn--ghost btn--sm" [attr.aria-pressed]="symbolCategory() === category" (click)="symbolCategory.set(category)">{{ category }}</button>
-      }
-    </div>
-    @if (visibleSymbols().length) {
-      @if (visibleSymbols().length > symbolPageSize) {
-        <twc-pictogram-pages [(page)]="symbolPage" [total]="visibleSymbols().length" [pageSize]="symbolPageSize" />
-      }
-      <div class="symbol-grid">
-        @for (symbol of pageSymbols(); track symbol.id) {
-          <button type="button" class="symbol-button" [attr.aria-pressed]="(forTopic ? topicDraft()?.icon_url : selectedSymbol()) === symbol.url"
-            [disabled]="(!forTopic && !step()) || busy()" (click)="selectSymbol(symbol.url, forTopic)">
-            <twc-pictogram-thumbnail [url]="symbol.url" [size]="40" />
-            <span>{{ symbol.title }}</span>
-          </button>
-        }
-      </div>
-      @if (arasaacInLibrary()) { <twc-arasaac-credit /> }
-    } @else {
-      <p role="status">Пиктограммы не найдены.</p>
-    }
-  }
-  <label class="btn btn--secondary btn--sm file-button">
-    Загрузить свою пиктограмму
-    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" [disabled]="(!forTopic && !step()) || busy()" (change)="uploadSymbol($event, forTopic)" />
-  </label>
+  <twc-pictogram-picker [library]="pictogramLibrary"
+    [selectedUrl]="(forTopic ? topicDraft()?.icon_url : selectedSymbol()) ?? null"
+    [disabled]="(!forTopic && !step()) || busy()"
+    emptyMessage="Выберите пиктограммы для редактора во вкладке «Пиктограммы»."
+    (picked)="selectSymbol($event, forTopic)">
+    <label class="btn btn--secondary btn--sm file-button">
+      Загрузить свою пиктограмму
+      <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" [disabled]="(!forTopic && !step()) || busy()"
+        (change)="uploadSymbol($event, forTopic)" />
+    </label>
+  </twc-pictogram-picker>
 </ng-template>

@@ -85,8 +85,8 @@ def built_in_catalog() -> tuple[list[dict], list[dict]]:
 
     kolibri = [
         dict(id=id_, title=title, category=category, aliases=aliases,
-             url=f"/kolibri/pictograms/{id_}.svg")
-        for id_, title, category, aliases in read("kolibri")
+             url=f"/kolibri/pictograms/{path}")
+        for id_, title, category, aliases, path in read("kolibri")
     ]
     index = {entry[0]: entry for entry in read("arasaac-index")}
     arasaac = []

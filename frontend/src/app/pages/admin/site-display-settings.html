@@ -13,13 +13,13 @@
           <div class="editor-head">
             <button type="button" class="role-icon role-icon--button" title="Изменить пиктограмму"
               [attr.aria-label]="'Изменить пиктограмму роли ' + (role.title || 'Новая роль')"
-              (click)="pictogramRole.set(role.key); picker.open(role.icon_url)">
+              (click)="pictogramTarget.set({ key: role.key, field: 'icon_url' }); picker.open(role.icon_url)">
               <twc-role-pictogram [roleKey]="role.key" [url]="role.icon_url ?? null" [size]="26" />
             </button>
             <div class="editor-heading">
               <strong class="editor-title" aria-hidden="true">{{ role.title || 'Новая роль' }}</strong>
               <button type="button" class="link-btn"
-                (click)="pictogramRole.set(role.key); picker.open(role.icon_url)">Изменить пиктограмму</button>
+                (click)="pictogramTarget.set({ key: role.key, field: 'icon_url' }); picker.open(role.icon_url)">Изменить пиктограмму</button>
             </div>
             @if (role.is_hidden) { <span class="badge badge--off">Скрыта на сайте</span> }
             <div class="editor-head__actions">
@@ -70,6 +70,18 @@
           <p class="muted visual-help-hint" [id]="'visual-help-' + role.key">
             Показывает пиктограммы и крупные цветные карточки в темах и сценариях.
           </p>
+          @if (roleVisualHelp(role.key, role.visual_help)) {
+            <div class="visual-help-icons">
+              @for (icon of completionPictograms; track icon.field) {
+                @let url = role[icon.field] ?? icon.fallback;
+                <button type="button" class="btn btn--secondary btn--sm"
+                  (click)="pictogramTarget.set({ key: role.key, field: icon.field }); picker.open(url, icon.title)">
+                  <twc-pictogram-thumbnail [url]="url" [size]="32" />
+                  {{ icon.label }}
+                </button>
+              }
+            </div>
+          }
         </fieldset>
       }
       <div class="display-actions">
@@ -110,6 +122,15 @@
         </fieldset>
       }
       </div>
+      <section class="button-editor stack" aria-labelledby="consultation-settings">
+        <h3 id="consultation-settings">Запись на консультацию</h3>
+        <label class="field">Ссылка на форму
+          <input class="input" type="url" maxlength="2048" placeholder="https://"
+            [ngModel]="draft().consultation_url ?? ''" name="consultation-url"
+            (ngModelChange)="editConsultationUrl($event)" />
+        </label>
+        <p class="muted">Если оставить поле пустым, откроется сайт АНО «Колибри».</p>
+      </section>
       <div class="display-actions save-bar">
         <button type="submit" class="btn btn--primary" [disabled]="!canSave()">Сохранить роли и кнопки</button>
         @if (message()) {
@@ -119,6 +140,6 @@
       </div>
     </form>
     <twc-microphone-dialog #mic (saved)="useRecording($event)" />
-    <twc-role-pictogram-dialog #picker (chosen)="usePictogram($event)" />
+    <twc-pictogram-dialog #picker (chosen)="usePictogram($event)" />
   }
 </section>

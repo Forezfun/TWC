@@ -50,7 +50,7 @@ export class Speech {
   }
 
   get available(): boolean {
-    return this.hasSynthesis && this.prefs.sound();
+    return this.hasSynthesis && this.prefs.audioEnabled();
   }
 
   private get hasSynthesis(): boolean {
@@ -60,7 +60,7 @@ export class Speech {
 
   playPage(): boolean {
     this.pageRequests.update((count) => count + 1);
-    const elements = this.document.querySelectorAll<HTMLElement>('main [data-read], .scenario-support [data-read], .public-actions [data-read]');
+    const elements = this.document.querySelectorAll<HTMLElement>('main [data-read], .public-actions [data-read]');
     return this.play(Array.from(elements).filter((element) =>
       !element.closest('[data-card-only]') && (element.checkVisibility?.() ?? true)).map((element) => ({
       element, text: element.dataset['read'] ?? '', audio: element.dataset['recording'],
@@ -78,7 +78,7 @@ export class Speech {
   }
 
   playPrompt(root: HTMLElement, instruction = ''): Promise<boolean> {
-    if (!this.prefs.sound()) return Promise.resolve(true);
+    if (!this.prefs.audioEnabled()) return Promise.resolve(true);
     const parts: Fragment[] = Array.from(root.querySelectorAll<HTMLElement>('[data-read]'), (element) => ({
       element, text: element.dataset['read'] ?? '', audio: element.dataset['recording'],
       audioFrom: Number(element.dataset['recordingFrom']) || 0,
@@ -134,7 +134,7 @@ export class Speech {
   }
 
   private play(parts: Fragment[], scope: SpeechScope, completion?: (completed: boolean) => void): boolean {
-    if (!this.browser || (!this.prefs.sound() && scope !== 'sample')) {
+    if (!this.browser || (!this.prefs.audioEnabled() && scope !== 'sample')) {
       this.stop();
       this.message.set('Озвучка выключена. Её можно включить в настройках.');
       return false;

@@ -22,7 +22,7 @@ import { ReadCard } from '../ui/read-card';
           @let title = roleTitle(a);
           <div class="sound-card choice-card">
             <a class="tile" [routerLink]="['/', a.key]">
-              <span class="tile__icon"><twc-role-pictogram [roleKey]="a.key" [url]="a.icon_url ?? null" [size]="44" /></span>
+              <span class="tile__icon"><twc-role-pictogram [roleKey]="a.key" [url]="a.icon_url ?? null" [size]="88" /></span>
               <span class="tile__label">
                 <twc-spoken [text]="title" [recording]="a.audio_url" [systemButton]="isStandardRole(a)" />
               </span>

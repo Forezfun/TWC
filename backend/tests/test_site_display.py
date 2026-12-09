@@ -1,7 +1,8 @@
 async def test_custom_role_keeps_scenarios_and_audio_after_rename(admin):
     settings = (await admin.get("/api/site-display")).json()
     assert settings["donate"]["role_keys"] == ["parents", "specialists"]
-    assert settings["volunteer"]["url"] is None
+    assert settings["volunteer"]["url"] == "https://anokolibri.ru/"
+    assert settings["consultation_url"] == "https://anokolibri.ru/"
     assert {role["key"]: role["visual_help"] for role in settings["roles"]} == {
         "self": True, "parents": False, "specialists": False,
     }
@@ -15,11 +16,14 @@ async def test_custom_role_keeps_scenarios_and_audio_after_rename(admin):
         "key": "role-family", "title": "Я помогаю семье", "audio_url": audio.json()["url"],
         "hint_audio_url": "/kolibri/recordings/family-description.mp3",
         "icon_url": "/kolibri/pictograms/family.svg",
+        "consultation_icon_url": "/kolibri/pictograms/consultation.svg",
+        "repeat_icon_url": "/kolibri/pictograms/repeat.svg",
         "visual_help": False,
     }
     settings["roles"].append(role)
     settings["donate"]["role_keys"] = ["parents", role["key"]]
     settings["volunteer"]["url"] = "https://example.org/volunteers"
+    settings["consultation_url"] = "https://example.org/consultation"
     response = await admin.put("/api/admin/site-display", json=settings)
     assert response.status_code == 200, response.text
     settings["revision"] = response.json()["revision"]
@@ -33,7 +37,10 @@ async def test_custom_role_keeps_scenarios_and_audio_after_rename(admin):
     assert scenario.status_code == 201, scenario.text
 
     role["title"] = "Я поддерживаю близкого"
-    del role["visual_help"]  # An older client renames the role without sending the setting.
+    del role["visual_help"]  # An older client renames the role without sending the settings.
+    consultation_icon = role.pop("consultation_icon_url")
+    repeat_icon = role.pop("repeat_icon_url")
+    consultation_url = settings.pop("consultation_url")
     saved = await admin.put("/api/admin/site-display", json=settings)
     assert saved.status_code == 200, saved.text
     del admin.headers["Authorization"]
@@ -44,6 +51,9 @@ async def test_custom_role_keeps_scenarios_and_audio_after_rename(admin):
     assert public["roles"][-1]["hint_audio_url"] == role["hint_audio_url"]
     assert public["roles"][-1]["icon_url"] == role["icon_url"]
     assert public["roles"][-1]["visual_help"] is False
+    assert public["roles"][-1]["consultation_icon_url"] == consultation_icon
+    assert public["roles"][-1]["repeat_icon_url"] == repeat_icon
+    assert public["consultation_url"] == consultation_url
     assert (await admin.get(audio.json()["url"])).headers["content-type"] == "audio/mpeg"
     partial = await admin.get(audio.json()["url"], headers={"Range": "bytes=0-2"})
     assert partial.status_code == 206 and partial.content == b"ID3"

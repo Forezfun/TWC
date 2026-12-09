@@ -5,11 +5,11 @@ from hashlib import sha256
 from secrets import token_urlsafe
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import delete, select
 
-from app.api.deps import Admin, Session, current_admin
+from app.api.deps import Admin, Session, educator_key
 from app.api.instructions import (
     InstructionInput,
     InstructionOut,
@@ -22,7 +22,6 @@ from app.models.admin import DraftApiKey
 from app.models.instructions import Instruction
 
 router = APIRouter()
-staff = [Depends(current_admin)]
 
 
 class KeyOut(BaseModel):
@@ -32,6 +31,7 @@ class KeyOut(BaseModel):
     hint: str
     created_at: datetime
     owner_id: int | None
+    scope: Literal["draft", "admin", "educator"] = "draft"
 
 
 class CreatedKey(KeyOut):
@@ -46,29 +46,50 @@ def digest(key: str) -> str:
     return sha256(key.encode()).hexdigest()
 
 
-@router.get("/admin/api-keys", dependencies=staff, response_model=list[KeyOut])
-async def list_keys(session: Session, response: Response):
+def key_access(user: Admin, request: Request):
+    if user.role == "admin" and not educator_key(request):
+        return True
+    return (DraftApiKey.owner_id == user.id) & (DraftApiKey.scope == "educator")
+
+
+@router.get("/admin/api-keys", response_model=list[KeyOut])
+async def list_keys(user: Admin, request: Request, session: Session, response: Response):
     response.headers["Cache-Control"] = "no-store"
-    return (await session.scalars(select(DraftApiKey).order_by(DraftApiKey.id.desc()))).all()
+    query = select(DraftApiKey).where(key_access(user, request)).order_by(DraftApiKey.id.desc())
+    return (await session.scalars(query)).all()
 
 
-@router.post("/admin/api-keys", dependencies=staff, response_model=CreatedKey, status_code=201)
-async def create_key(admin: Admin, session: Session, response: Response, full_access: bool = False):
-    prefix = "twc_admin_" if full_access else "twc_draft_"
-    key = prefix + token_urlsafe(32)
-    row = DraftApiKey(digest=digest(key), hint=key[-8:], owner_id=admin.id if full_access else None)
+@router.post("/admin/api-keys", response_model=CreatedKey, status_code=201)
+async def create_key(
+    admin: Admin, session: Session, response: Response, request: Request,
+    full_access: bool = False, scope: Literal["draft", "admin", "educator"] | None = None,
+):
+    limited = admin.role == "educator" or educator_key(request)
+    scope = scope or ("admin" if full_access else "educator" if limited else "draft")
+    if limited and scope != "educator":
+        raise HTTPException(403, "Доступен только ключ педагога")
+    key = f"twc_{scope}_" + token_urlsafe(32)
+    row = DraftApiKey(
+        digest=digest(key), hint=key[-8:], owner_id=None if scope == "draft" else admin.id,
+        scope=scope,
+    )
     session.add(row)
     await session.commit()
     await session.refresh(row)
     response.headers["Cache-Control"] = "no-store"
     return CreatedKey(
-        id=row.id, hint=row.hint, created_at=row.created_at, owner_id=row.owner_id, key=key
+        id=row.id, hint=row.hint, created_at=row.created_at, owner_id=row.owner_id,
+        scope=row.scope, key=key,
     )
 
 
-@router.delete("/admin/api-keys/{key_id}", dependencies=staff, status_code=204)
-async def revoke_key(key_id: int, session: Session):
-    await session.execute(delete(DraftApiKey).where(DraftApiKey.id == key_id))
+@router.delete("/admin/api-keys/{key_id}", status_code=204)
+async def revoke_key(key_id: int, user: Admin, request: Request, session: Session):
+    result = await session.execute(delete(DraftApiKey).where(
+        DraftApiKey.id == key_id, key_access(user, request)
+    ))
+    if not result.rowcount:
+        raise HTTPException(404, "Ключ не найден")
     await session.commit()
 
 
@@ -76,7 +97,9 @@ async def require_key(session: Session, x_api_key: Annotated[str | None, Header(
     if not x_api_key or not x_api_key.startswith("twc_draft_") or len(x_api_key) != 53:
         raise HTTPException(401, "Нужен действующий API-ключ")
     key = await session.scalar(
-        select(DraftApiKey.id).where(DraftApiKey.digest == digest(x_api_key))
+        select(DraftApiKey.id).where(
+            DraftApiKey.digest == digest(x_api_key), DraftApiKey.scope == "draft"
+        )
     )
     if key is None:
         raise HTTPException(401, "Нужен действующий API-ключ")

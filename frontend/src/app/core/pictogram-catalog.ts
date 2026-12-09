@@ -39,18 +39,27 @@ const ARASAAC_PATH = '/kolibri/pictograms/arasaac/';
 const ARASAAC_CDN = 'https://static.arasaac.org/pictograms/';
 
 export function isArasaacPictogram(url: string | null | undefined): boolean {
-  return !!url && (url.startsWith(ARASAAC_PATH) || url.startsWith(ARASAAC_CDN));
+  const image = pictogramImageUrl(url ?? '');
+  return image.startsWith(ARASAAC_PATH) || image.startsWith(ARASAAC_CDN);
 }
 
 export type ArasaacEntry = readonly [number, string, PictogramCategory, readonly string[]];
 
-const kolibriEntries = kolibri as unknown as readonly (readonly [string, string, PictogramCategory, readonly string[]])[];
+const kolibriEntries = kolibri as unknown as readonly (readonly [string, string, PictogramCategory, readonly string[], string])[];
 
 const arasaacEntries = arasaacBasic as unknown as readonly ArasaacEntry[];
 
-const kolibriPictograms: readonly Pictogram[] = kolibriEntries.map(([id, title, category, aliases]) => ({
-  id, title, category, aliases, url: `/kolibri/pictograms/${id}.svg`,
+const kolibriPictograms: readonly Pictogram[] = kolibriEntries.map(([id, title, category, aliases, path]) => ({
+  id, title, category, aliases, url: `/kolibri/pictograms/${path}`,
 }));
+
+const legacyPictogramUrls = new Map(
+  kolibriPictograms.map(({ id, url }) => [`/kolibri/pictograms/${id}.svg`, url]),
+);
+
+export function pictogramImageUrl(url: string): string {
+  return legacyPictogramUrls.get(url) ?? url;
+}
 
 export const ARASAAC_BASIC_IDS = arasaacEntries.map(([id]) => `arasaac-${id}`);
 

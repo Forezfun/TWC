@@ -2,7 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Api, Audience, NodeKind, RequestPayload, RequestResult } from './api';
-import { AdminUser } from './auth';
+import { AdminUser, StaffRole } from './auth';
 import type { RecordedField } from './voice-recordings';
 
 /** Плоский узел из админки (без children). */
@@ -143,8 +143,11 @@ export class AdminApi {
       url: this.u('/users'), params: archived ? { archived: 'true' } : undefined,
     } : undefined, { defaultValue: [] });
   }
-  createUser(email: string, name: string, password: string): Observable<AdminUser> {
-    return this.http.post<AdminUser>(this.u('/users'), { email, name, password });
+  createUser(email: string, name: string, password: string, role: StaffRole = 'admin'): Observable<AdminUser> {
+    return this.http.post<AdminUser>(this.u('/users'), { email, name, password, role });
+  }
+  setUserRole(id: number, role: StaffRole): Observable<AdminUser> {
+    return this.http.patch<AdminUser>(this.u(`/users/${id}/role`), { role });
   }
   setUserActive(id: number, active: boolean): Observable<AdminUser> {
     return this.http.patch<AdminUser>(this.u(`/users/${id}/active`), null, { params: { active } });

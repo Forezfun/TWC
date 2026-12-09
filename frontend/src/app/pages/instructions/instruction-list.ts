@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { isRoleKey, SiteDisplayApi } from '../../core/site-display';
 import { InstructionApi } from '../../core/instruction-api';
 import { NavState } from '../../core/nav';
+import { pictogramImageUrl } from '../../core/pictogram-catalog';
 import { Picto, pictoFor } from '../../ui/picto';
 import { PictogramThumbnail } from '../../ui/pictogram-thumbnail';
 import { ReadCard } from '../../ui/read-card';
@@ -42,8 +43,8 @@ import { Spoken } from '../../ui/spoken';
                 @if (illustrated) {
                   <span class="tile__icon">
                     @if (item.image_url) {
-                      <img class="instruction-thumb" [ngSrc]="item.image_url" alt="" fill />
-                    } @else { <twc-picto key="doc" /> }
+                      <img class="instruction-thumb" [ngSrc]="pictogramImageUrl(item.image_url)" alt="" fill />
+                    } @else { <twc-picto key="doc" [size]="88" /> }
                   </span>
                 }
                 <span class="tile__label">
@@ -66,8 +67,8 @@ import { Spoken } from '../../ui/spoken';
                 [queryParams]="audience() ? {} : { topic: topic.id }">
                 @if (visualHelp()) {
                   <span class="tile__icon">
-                    @if (topic.icon_url; as icon) { <twc-pictogram-thumbnail [url]="icon" [size]="44" /> }
-                    @else { <twc-picto [key]="symbol({ kind: 'menu', title: topic.title })" /> }
+                    @if (topic.icon_url; as icon) { <twc-pictogram-thumbnail [url]="icon" [size]="88" /> }
+                    @else { <twc-picto [key]="symbol({ kind: 'menu', title: topic.title })" [size]="88" /> }
                   </span>
                 }
                 <span class="tile__label">
@@ -108,6 +109,7 @@ export class InstructionList {
     : undefined);
   protected readonly backParams = computed(() => ({ audience: this.audience(), topic: this.topicId() }));
   protected readonly symbol = pictoFor;
+  protected readonly pictogramImageUrl = pictogramImageUrl;
 
   protected contrastingText(color?: string | null): string | null {
     if (!color) return null;

@@ -10,8 +10,8 @@ import { Spoken } from './spoken';
     <fieldset class="pref-group">
       <legend><twc-spoken text="Озвучка" recording="/kolibri/system-audio/settings-voice.mp3" /></legend>
       <div class="seg">
-        <button type="button" class="btn btn--secondary" [attr.aria-pressed]="prefs.sound()" (click)="setSound(true)"><twc-spoken text="Включена" systemButton /></button>
-        <button type="button" class="btn btn--secondary" [attr.aria-pressed]="!prefs.sound()" (click)="setSound(false)"><twc-spoken text="Выключена" systemButton /></button>
+        <button type="button" class="btn btn--secondary" [attr.aria-pressed]="prefs.audioEnabled()" (click)="setSound(true)"><twc-spoken text="Включена" systemButton /></button>
+        <button type="button" class="btn btn--secondary" [attr.aria-pressed]="!prefs.audioEnabled()" (click)="setSound(false)"><twc-spoken text="Выключена" systemButton /></button>
       </div>
     </fieldset>
     <fieldset class="pref-group">
@@ -40,6 +40,6 @@ export class PreferencesControls {
 
   protected setSound(value: boolean): void {
     this.speech.stop();
-    this.prefs.sound.set(value);
+    this.prefs.setSound(value);
   }
 }

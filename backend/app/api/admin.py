@@ -4,12 +4,19 @@ import base64
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import Admin, Session, current_admin
+from app.api.deps import (
+    Admin,
+    Session,
+    current_admin,
+    educator_key,
+    require_draft_access,
+    require_manager,
+)
 from app.api.site_display import setting_key
 from app.models import (
     AdminUser,
@@ -63,7 +70,8 @@ async def list_nodes(session: Session, audience: Audience | None = None) -> list
 
 
 @router.post("/nodes", response_model=NodeOut, status_code=201)
-async def create_node(payload: NodeCreate, session: Session) -> ScenarioNode:
+async def create_node(payload: NodeCreate, session: Session, request: Request) -> ScenarioNode:
+    require_draft_access(request, payload.is_published)
     if payload.parent_id is not None:
         parent = await session.get(ScenarioNode, payload.parent_id)
         if not parent:
@@ -78,10 +86,13 @@ async def create_node(payload: NodeCreate, session: Session) -> ScenarioNode:
 
 
 @router.patch("/nodes/{node_id}", response_model=NodeOut)
-async def update_node(node_id: int, payload: NodeUpdate, session: Session) -> ScenarioNode:
-    n = await session.get(ScenarioNode, node_id)
+async def update_node(
+    node_id: int, payload: NodeUpdate, session: Session, request: Request,
+) -> ScenarioNode:
+    n = await session.get(ScenarioNode, node_id, with_for_update=True)
     if not n:
         raise HTTPException(404, "Узел не найден")
+    require_draft_access(request, n.is_published or payload.is_published is True)
     data = payload.model_dump(exclude_unset=True)
     if data.get("parent_id") == node_id:
         raise HTTPException(422, "Узел не может быть родителем самого себя")
@@ -93,7 +104,9 @@ async def update_node(node_id: int, payload: NodeUpdate, session: Session) -> Sc
 
 
 @router.delete("/nodes/{node_id}", status_code=204)
-async def delete_node(node_id: int, session: Session) -> Response:
+async def delete_node(node_id: int, session: Session, request: Request) -> Response:
+    if educator_key(request):
+        raise HTTPException(403, "Удалите узел в админ-панели")
     n = await session.get(ScenarioNode, node_id)
     if not n:
         raise HTTPException(404, "Узел не найден")
@@ -105,7 +118,7 @@ async def delete_node(node_id: int, session: Session) -> Response:
 # ---- настройки --------------------------------------------------------------
 
 
-@router.get("/settings", response_model=list[SettingOut])
+@router.get("/settings", dependencies=[Depends(require_manager)], response_model=list[SettingOut])
 async def list_settings(session: Session) -> list[Setting]:
     return (
         await session.scalars(
@@ -114,7 +127,7 @@ async def list_settings(session: Session) -> list[Setting]:
     ).all()
 
 
-@router.put("/settings/{key}", response_model=SettingOut)
+@router.put("/settings/{key}", dependencies=[Depends(require_manager)], response_model=SettingOut)
 async def upsert_setting(key: str, payload: SettingUpdate, session: Session) -> Setting:
     if key == setting_key:
         raise HTTPException(422, "Используйте настройки ролей и кнопок")

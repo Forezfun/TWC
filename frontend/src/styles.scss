@@ -445,6 +445,7 @@ textarea.input {
   grid-template-columns: 1fr 1fr 1fr;
   gap: 0.5rem;
 }
+.navbar__inner--without-help { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .navbar .btn {
   padding: 0.5rem 0.4rem;
   font-size: 0.95rem;
@@ -856,9 +857,9 @@ html:has(.admin-app) { font-size: 15px; }
   --line: #b3c8ce;
   --focus: #15586a;
   display: grid;
-  grid-template-areas: 'header' 'main' 'support' 'audio' 'actions' 'nav';
+  grid-template-areas: 'header' 'main' 'audio' 'actions' 'nav';
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto auto minmax(60px, auto) calc(60px + env(safe-area-inset-bottom, 0px));
+  grid-template-rows: auto minmax(0, 1fr) auto minmax(var(--dock-min-height, 60px), auto) calc(60px + env(safe-area-inset-bottom, 0px));
   height: 100dvh;
   min-height: 0;
   width: min(100%, 640px);
@@ -866,6 +867,11 @@ html:has(.admin-app) { font-size: 15px; }
   background: var(--bg);
   color: var(--text);
 }
+.public-app--home {
+  grid-template-areas: 'header' 'main' 'audio';
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.public-app--home .page-audio { padding-block-end: calc(4px + env(safe-area-inset-bottom, 0px)); }
 html.warm-background .public-app { --bg: #f5f2ec; }
 body:has(.public-app) { background: #e8eff2; }
 .public-app .topbar, .public-app .navbar { background: var(--bg); z-index: auto; position: static; }
@@ -881,7 +887,6 @@ body:has(.public-app) { background: #e8eff2; }
   grid-area: main; overflow: clip; min-height: 0;
 }
 .public-app .app__main:has(.page--scroll) { overflow: auto; overscroll-behavior: contain; scroll-padding: 12px; }
-.public-app:has(.scenario-support) .app__main { overflow: auto; }
 .public-app .page { padding-block: 12px 14px; }
 .public-app .stack > * + * { margin-top: min(.7rem, 12px); }
 .public-app .page h1 { font-size: 1.5rem; letter-spacing: -.025em; }
@@ -896,14 +901,29 @@ body:has(.public-app) { background: #e8eff2; }
   grid-area: audio; position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px; padding: 4px 16px; min-height: 54px;
 }
-.scenario-support {
-  grid-area: support; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
-  gap: 6px; padding: 4px 16px;
+.instruction-page > .scenario-support {
+  display: grid;
+  gap: 8px;
+  inline-size: min(100%, 30rem);
+  margin: auto;
+  padding-block: 12px;
 }
 .scenario-support .btn {
-  min-width: 0; min-height: 44px; padding: 4px 6px; border-color: var(--line);
-  color: var(--muted); font-size: .88rem; line-height: 1.2; overflow-wrap: anywhere;
+  min-block-size: 46px;
+  border-color: var(--line);
+  overflow-wrap: anywhere;
 }
+.scenario-support .scenario-consultation--visual {
+  flex-direction: column;
+  min-block-size: 150px;
+  background: #e6f3f5;
+  color: var(--text);
+  border-radius: 18px;
+}
+.scenario-consultation--visual img { object-fit: contain; border-radius: 10px; }
+.scenario-support .scenario-repeat { border-color: var(--primary); }
+.scenario-support .scenario-repeat--visual { gap: 10px; min-block-size: 64px; }
+.scenario-repeat img { flex: none; object-fit: contain; border-radius: 8px; }
 .page-audio .btn { min-height: 46px; font-size: clamp(15px, .9rem, 19px); padding: 4px 6px; }
 .page-audio .btn svg { width: 24px; height: 24px; flex: none; }
 .audio-button { grid-column: 1 / -1; background: #eaf5f7; color: var(--primary); border-color: var(--line); }
@@ -962,16 +982,15 @@ body:has(.public-app) { background: #e8eff2; }
 .public-app .choice-card .tile__hint { color: var(--choice-text, var(--muted)); }
 .public-app .choice-card .tile__icon {
   flex: none;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
+  width: 98px;
+  height: 98px;
+  border-radius: 12px;
   background: #fff;
 }
 .public-app .choice-card .tile__icon:has(.instruction-thumb) {
   inline-size: min(100%, clamp(104px, 30vw, 136px));
   block-size: auto;
   aspect-ratio: 1;
-  border-radius: 12px;
   overflow: hidden;
 }
 .public-app .choice-card .tile__icon svg { width: 44px; height: 44px; }
@@ -999,9 +1018,7 @@ body:has(.public-app) { background: #e8eff2; }
   overflow-wrap: anywhere;
 }
 .instruction-page > * { flex-shrink: 0; }
-.public-app:has(.instruction-choices) {
-  grid-template-rows: auto minmax(0, 1fr) auto auto 0 calc(60px + env(safe-area-inset-bottom, 0px));
-}
+.public-app:has(.instruction-choices, .emergency-help) { --dock-min-height: 0px; }
 .instruction-thumb { display: block; object-fit: contain; object-position: center; border-radius: 12px; }
 .card-sound { height: 100%; min-width: 48px; min-height: 48px; padding: 8px; background: #eaf5f7; border-color: var(--line); }
 .card-sound svg { width: 24px; height: 24px; }
@@ -1052,7 +1069,7 @@ body:has(.public-app) { background: #e8eff2; }
 .step-pictogram .instruction-photo { max-inline-size: min(198px, calc(100% - 20px)); }
 .instruction-page .choice-step-image {
   flex: none;
-  block-size: clamp(124px, 19dvh, 166px);
+  block-size: 218px;
   min-block-size: 0;
   background: var(--card);
 }
@@ -1094,7 +1111,7 @@ body:has(.public-app) { background: #e8eff2; }
   border-radius: 12px;
   background: white;
 }
-.public-app .instruction-page.stack > * + *, .public-app .instruction-page .stack > * + * { margin-top: 8px; }
+.public-app .instruction-page.stack > * + :not(.scenario-support), .public-app .instruction-page .stack > * + * { margin-top: 8px; }
 .instruction-progress { height: 12px; overflow: hidden; border: 1px solid #a2b9bf; border-radius: 8px; background: #e7eef0; }
 .instruction-progress span { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
 .notice-window, .training-card { border-radius: 14px; background: white; padding: 16px; border: 1px solid var(--line); }
@@ -1128,7 +1145,7 @@ body:has(.public-app) { background: #e8eff2; }
 .choice-fields { border-inline-start: 3px solid var(--line); padding-inline-start: 12px; }
 
 @media (max-width: 435px) {
-  .public-app .page, .public-app .topbar__inner, .public-actions, .scenario-support, .page-audio { padding-inline: 12px; }
+  .public-app .page, .public-app .topbar__inner, .public-actions, .page-audio { padding-inline: 12px; }
   .public-actions .btn { font-size: clamp(16px, .88rem, 20px); }
 }
 @media (max-height: 650px) {
@@ -1143,5 +1160,5 @@ body:has(.public-app) { background: #e8eff2; }
 }
 @media (max-height: 590px) {
   .public-app .instruction-page .card { padding: 8px; }
-  .public-app .instruction-page.stack > * + * { margin-top: 6px; }
+  .public-app .instruction-page.stack > * + :not(.scenario-support) { margin-top: 6px; }
 }

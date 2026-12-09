@@ -4,5 +4,6 @@ import { Injectable, signal } from '@angular/core';
 @Injectable({ providedIn: 'root' })
 export class NavState {
   readonly backAction = signal<(() => void) | null>(null);
+  readonly instructionAudience = signal<string | null>(null);
   readonly parentId = signal<number | null>(null);
 }

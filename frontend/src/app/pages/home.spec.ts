@@ -75,7 +75,7 @@ describe('Home', () => {
     await settle(fixture);
     const tile = fixture.nativeElement.querySelector('a[href="/role-family"]');
     expect(tile?.textContent).toContain('Помогаю семье');
-    expect(tile?.querySelector('twc-pictogram-thumbnail img')?.getAttribute('src')).toBe(icon);
+    expect(tile?.querySelector('twc-pictogram-thumbnail img')?.getAttribute('src')).toBe('/kolibri/pictograms/scenarios/asking/ask-for-help.webp');
     expect(fixture.nativeElement.querySelector('a[href="/self"]')).toBeNull();
 
     window.dispatchEvent(new StorageEvent('storage', { key: 'twc-site-display-changed' }));
