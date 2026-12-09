@@ -34,7 +34,7 @@ type Stage = 'start' | 'card' | 'setup';
           <div class="sound-guide" role="img" aria-label="Если звук не слышно, увеличьте громкость на телефоне.">
             <img ngSrc="/kolibri/pictograms/arasaac/38214.png" width="300" height="300" priority alt="" />
             <svg viewBox="0 0 64 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16h52M44 4l12 12-12 12" /></svg>
-            <img ngSrc="/kolibri/pictograms/phone-volume-up.png" width="1254" height="1254" priority alt="" />
+            <img ngSrc="/kolibri/pictograms/phone-volume-up.webp" width="400" height="400" priority alt="" />
           </div>
         }
         @case ('card') {
