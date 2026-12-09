@@ -1,6 +1,5 @@
 import { HttpClient, httpResource } from '@angular/common/http';
-import { Injectable, PLATFORM_ID, inject } from '@angular/core';
-import { isPlatformServer } from '@angular/common';
+import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import type { RecordedField, VoiceRecording } from './voice-recordings';
 
@@ -73,20 +72,13 @@ export function audienceLabel(a: Audience | null): string {
   return AUDIENCES.find((x) => x.key === a)?.label ?? '';
 }
 
-/** На сервере относительный /api не резолвится, ходим напрямую в бэкенд (API_BASE_URL из окружения). */
-function serverApiBase(): string {
-  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
-    ?.env;
-  return env?.['API_BASE_URL'] ?? 'http://127.0.0.1:3000';
-}
 
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
-  private readonly base = isPlatformServer(inject(PLATFORM_ID)) ? serverApiBase() : '';
-
+  /** Адрес всегда относительный: на сервере его дополняет ServerFetchBackend, а ключ кэша SSR совпадает с браузерным. */
   url(path: string): string {
-    return `${this.base}/api${path}`;
+    return `/api${path}`;
   }
 
   scenarios(audience: () => Audience | null) {

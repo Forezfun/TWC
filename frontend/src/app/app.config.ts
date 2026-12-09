@@ -11,6 +11,6 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
-    provideClientHydration(withHttpTransferCacheOptions({ includePostRequests: false })),
+    provideClientHydration(withHttpTransferCacheOptions({ includePostRequests: false, includeNonCacheableRequests: true })),
   ],
 };
