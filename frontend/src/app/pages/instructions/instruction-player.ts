@@ -36,7 +36,7 @@ import { Spoken } from '../../ui/spoken';
             @if (!preview) {
               <a class="btn btn--secondary" [class.scenario-consultation--visual]="visualHelp()" [href]="consultationUrl()">
                 @if (visualHelp()) {
-                  <img [ngSrc]="consultationIcon()" alt="" width="92" height="92" />
+                  <img loading="lazy" [ngSrc]="consultationIcon()" alt="" width="92" height="92" />
                 }
                 <twc-spoken text="Записаться на консультацию" />
               </a>
@@ -48,7 +48,7 @@ import { Spoken } from '../../ui/spoken';
             }
             <button type="button" class="btn btn--secondary scenario-repeat" [class.scenario-repeat--visual]="visualHelp()" (click)="restart()">
               @if (visualHelp()) {
-                <img [ngSrc]="repeatIcon()" alt="" width="56" height="56" />
+                <img loading="lazy" [ngSrc]="repeatIcon()" alt="" width="92" height="92" />
               }
               <twc-spoken text="Повторить шаги" systemButton />
             </button>
@@ -61,7 +61,7 @@ import { Spoken } from '../../ui/spoken';
           }
           @if (visualHelp() && current.image_url; as image) {
             <div class="image-slot" [class.step-pictogram]="isPictogram(image)" [class.choice-step-image]="current.choices.length > 0">
-              <img [src]="pictogramImageUrl(image)" class="instruction-photo" alt="" />
+              <img loading="lazy" [src]="pictogramImageUrl(image)" class="instruction-photo" alt="" />
             </div>
           }
           @if (current.body.trim()) {
@@ -73,24 +73,29 @@ import { Spoken } from '../../ui/spoken';
           @if (visualHelp()) {
             <ng-container [ngTemplateOutlet]="progressBar" />
           }
-          @if (current.choices.length) {
-            <ul class="instruction-choices" [class.instruction-choices--visual]="visualHelp()" role="list" aria-label="Варианты ответа">
-              @for (choice of current.choices; track choice.id) {
-                <li class="sound-card">
-                  <button type="button" class="btn instruction-choice" (click)="advance(choice.next_id)">
-                    @if (visualHelp() && choice.image_url; as image) {
-                      <img class="choice-pictogram" [src]="pictogramImageUrl(image)" alt="" width="108" height="108" decoding="async" />
-                    }
-                    <twc-spoken [text]="choice.label" [recording]="choice.audio_url ?? null" />
-                  </button>
-                  <twc-card-sound [label]="choice.label" />
-                </li>
-              }
-            </ul>
+          @if (current.choices.length && !answersInDock()) {
+            <ng-container [ngTemplateOutlet]="answers" />
           }
         }
       }
     </div>
+    <ng-template #answers>
+      @if (step(); as current) {
+        <ul class="instruction-choices" [class.instruction-choices--visual]="visualHelp()" role="list" aria-label="Варианты ответа">
+          @for (choice of current.choices; track choice.id) {
+            <li class="sound-card">
+              <button type="button" class="btn instruction-choice" (click)="advance(choice.next_id)">
+                @if (visualHelp() && choice.image_url; as image) {
+                  <img loading="lazy" class="choice-pictogram" [src]="pictogramImageUrl(image)" alt="" width="108" height="108" decoding="async" />
+                }
+                <twc-spoken [text]="choice.label" [recording]="choice.audio_url ?? null" />
+              </button>
+              <twc-card-sound [label]="choice.label" />
+            </li>
+          }
+        </ul>
+      }
+    </ng-template>
     <ng-template #progressBar>
       <div class="instruction-progress" role="progressbar" aria-label="Прогресс сценария"
         [attr.aria-valuenow]="progress()"><span [style.width.%]="animatedProgress()"></span></div>
@@ -104,7 +109,9 @@ import { Spoken } from '../../ui/spoken';
             [state]="{ fromInstructionCompletion: true }"><twc-spoken text="В меню" systemButton /></a>
         }
       } @else if (step(); as current) {
-        @if (!current.choices.length) {
+        @if (current.choices.length && answersInDock()) {
+          <ng-container [ngTemplateOutlet]="answers" />
+        } @else if (!current.choices.length) {
           <button type="button" class="btn btn--primary btn--block prominent" (click)="advance(current.next_id)">
             <twc-spoken [text]="current.next_id ? 'Дальше' : 'Завершить'" systemButton />
           </button>
@@ -132,6 +139,10 @@ export class InstructionPlayer {
   });
   protected readonly instruction = inject(InstructionApi).get(this.id);
   protected readonly value = computed(() => this.previewDraft ?? (this.instruction.hasValue() ? this.instruction.value() : null));
+  protected readonly answersInDock = computed(() => {
+    const audience = this.value()?.audience;
+    return audience === 'parents' || audience === 'specialists';
+  });
   protected readonly consultationUrl = computed(() =>
     this.siteDisplay.display().consultation_url ?? DEFAULT_SITE_DISPLAY.consultation_url);
   private readonly role = computed(() => this.siteDisplay.role(this.value()?.audience, this.preview));

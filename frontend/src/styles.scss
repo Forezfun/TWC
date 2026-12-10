@@ -913,17 +913,17 @@ body:has(.public-app) { background: #e8eff2; }
   border-color: var(--line);
   overflow-wrap: anywhere;
 }
-.scenario-support .scenario-consultation--visual {
+.scenario-support :is(.scenario-consultation--visual, .scenario-repeat--visual) {
   flex-direction: column;
   min-block-size: 150px;
   background: #e6f3f5;
   color: var(--text);
   border-radius: 18px;
 }
-.scenario-consultation--visual img { object-fit: contain; border-radius: 10px; }
-.scenario-support .scenario-repeat { border-color: var(--primary); }
-.scenario-support .scenario-repeat--visual { gap: 10px; min-block-size: 64px; }
-.scenario-repeat img { flex: none; object-fit: contain; border-radius: 8px; }
+.scenario-support :is(.scenario-consultation--visual, .scenario-repeat--visual) img {
+  object-fit: contain; border-radius: 10px;
+}
+.scenario-support .scenario-repeat--visual { background: #faf2d9; }
 .page-audio .btn { min-height: 46px; font-size: clamp(15px, .9rem, 19px); padding: 4px 6px; }
 .page-audio .btn svg { width: 24px; height: 24px; flex: none; }
 .audio-button { grid-column: 1 / -1; background: #eaf5f7; color: var(--primary); border-color: var(--line); }
@@ -1161,4 +1161,11 @@ body:has(.public-app) { background: #e8eff2; }
 @media (max-height: 590px) {
   .public-app .instruction-page .card { padding: 8px; }
   .public-app .instruction-page.stack > * + :not(.scenario-support) { margin-top: 6px; }
+}
+
+.public-actions > .instruction-choices {
+  max-block-size: max(64px, 42dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
 }

@@ -32,9 +32,9 @@ type Stage = 'start' | 'card' | 'setup';
           <p><twc-spoken text="Кнопка «Прослушать страницу» озвучивает эту страницу. Во время озвучки можно остановиться или начать сначала."
             recording="/kolibri/system-audio/intro-play-page.mp3" /></p>
           <div class="sound-guide" role="img" aria-label="Если звук не слышно, увеличьте громкость на телефоне.">
-            <img ngSrc="/kolibri/pictograms/arasaac/38214.png" width="300" height="300" priority alt="" />
+            <img loading="lazy" ngSrc="/kolibri/pictograms/arasaac/38214.png" width="300" height="300" alt="" />
             <svg viewBox="0 0 64 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16h52M44 4l12 12-12 12" /></svg>
-            <img ngSrc="/kolibri/pictograms/phone-volume-up.webp" width="400" height="400" priority alt="" />
+            <img loading="lazy" ngSrc="/kolibri/pictograms/phone-volume-up.webp" width="400" height="400" alt="" />
           </div>
         }
         @case ('card') {

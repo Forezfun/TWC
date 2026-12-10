@@ -38,7 +38,7 @@ import { Spoken } from '../ui/spoken';
             >
               <span class="tile__icon">
                 @if (n.image_url) {
-                  <img [src]="n.image_url" alt="" width="44" height="44" />
+                  <img loading="lazy" [src]="n.image_url" alt="" width="44" height="44" />
                 } @else {
                   <twc-picto [key]="picto(n)" />
                 }

@@ -10,7 +10,7 @@ import { Spoken } from '../ui/spoken';
   template: `
     <div class="page page--scroll emergency-help">
       <h1 class="visually-hidden">Экстренная помощь</h1>
-      <img class="help-pictogram" ngSrc="/kolibri/pictograms/emergency-help.webp" width="384" height="384" alt="" priority />
+      <img loading="lazy" class="help-pictogram" ngSrc="/kolibri/pictograms/emergency-help.webp" width="384" height="384" alt="" />
       <a class="btn btn--primary emergency-call" href="tel:112"><twc-spoken text="Позвонить 112" /></a>
       <p class="call-hint"><twc-spoken text="Скажи, что случилось и где ты. Оставайся на месте, если там безопасно." /></p>
     </div>

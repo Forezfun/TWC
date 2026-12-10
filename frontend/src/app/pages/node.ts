@@ -32,7 +32,7 @@ import { Spoken } from '../ui/spoken';
         <section class="card stack" [class.card--tint]="node()!.kind === 'menu'">
           <h1><twc-spoken [text]="node()!.title" [recording]="node()!.body ? null : node()!.audio_url" /></h1>
           @if (node()!.image_url) {
-            <img class="media" [src]="node()!.image_url" alt="" />
+            <img loading="lazy" class="media" [src]="node()!.image_url" alt="" />
           }
           @if (node()!.body) {
             <p class="body-text"><twc-spoken [text]="node()!.body!" [recording]="node()!.audio_url" /></p>
@@ -51,7 +51,7 @@ import { Spoken } from '../ui/spoken';
                 >
                   <span class="tile__icon">
                     @if (c.image_url) {
-                      <img [src]="c.image_url" alt="" width="44" height="44" />
+                      <img loading="lazy" [src]="c.image_url" alt="" width="44" height="44" />
                     } @else {
                       <twc-picto [key]="picto(c)" />
                     }

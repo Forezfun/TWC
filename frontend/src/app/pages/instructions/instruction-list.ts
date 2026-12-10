@@ -43,7 +43,7 @@ import { Spoken } from '../../ui/spoken';
                 @if (illustrated) {
                   <span class="tile__icon">
                     @if (item.image_url) {
-                      <img class="instruction-thumb" [ngSrc]="pictogramImageUrl(item.image_url)" alt="" fill />
+                      <img loading="lazy" class="instruction-thumb" [ngSrc]="pictogramImageUrl(item.image_url)" alt="" fill />
                     } @else { <twc-picto key="doc" [size]="88" /> }
                   </span>
                 }

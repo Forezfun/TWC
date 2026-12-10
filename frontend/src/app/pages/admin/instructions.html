@@ -171,7 +171,7 @@
                 <div class="situation-grid">
                   <div class="stack">
                     <div class="step-picture">
-                      @if (s.image_url; as image) { <img [src]="pictogramImageUrl(image)" alt="" /> } @else { <span>Пиктограмма</span> }
+                      @if (s.image_url; as image) { <img loading="lazy" [src]="pictogramImageUrl(image)" alt="" /> } @else { <span>Пиктограмма</span> }
                     </div>
                     <button type="button" class="btn btn--secondary btn--sm" [attr.aria-pressed]="!symbolChoice()" (click)="symbolChoice.set(null)">Пиктограмма шага</button>
                     <label class="btn btn--secondary btn--sm file-button">
@@ -224,7 +224,7 @@
                   <div class="card answer-row">
                     <button type="button" class="btn btn--ghost btn--sm answer-symbol" [attr.aria-label]="'Пиктограмма ответа ' + (index + 1)"
                       [attr.aria-pressed]="symbolChoice() === choice.id" (click)="symbolChoice.set(choice.id)">
-                      @if (choice.image_url; as image) { <img [src]="pictogramImageUrl(image)" alt="" width="34" height="34" /> }
+                      @if (choice.image_url; as image) { <img loading="lazy" [src]="pictogramImageUrl(image)" alt="" width="34" height="34" /> }
                       @else { <span aria-hidden="true">＋</span> }
                     </button>
                     <label class="field"><span>Текст ответа {{ index + 1 }}</span>
