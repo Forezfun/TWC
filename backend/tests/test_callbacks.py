@@ -42,6 +42,28 @@ async def test_simultaneous_retries_create_one_callback(admin: AsyncClient) -> N
     assert conflict.status_code == 409
 
 
+async def test_delete_request_also_deletes_its_callback_and_history(admin: AsyncClient) -> None:
+    for key in ("keep", "delete"):
+        response = await admin.post(
+            "/api/callback-requests", json=CALLBACK | {"idempotency_key": key}
+        )
+        assert response.status_code == 201
+    deleted, kept = (await admin.get("/api/admin/requests")).json()
+    path = f"/api/admin/requests/{deleted['id']}"
+    assert (await admin.get(path + "/history")).json()
+
+    response = await admin.delete(path)
+    assert response.status_code == 204, response.text
+    assert (await admin.delete(path)).status_code == 404
+    assert (await admin.get(path + "/history")).status_code == 404
+    assert [row["id"] for row in (await admin.get("/api/admin/requests")).json()] == [kept["id"]]
+    callbacks = (await admin.get("/api/admin/callback-requests")).json()
+    assert len(callbacks) == 1
+    retry = await admin.post("/api/callback-requests", json=CALLBACK | {"idempotency_key": "keep"})
+    assert retry.status_code == 200
+    assert retry.json()["id"] == callbacks[0]["id"]
+
+
 async def test_callback_workflow_records_closure_reason_or_schedules_meeting(admin, admin_user):
     for key in ("close-directly", "schedule-meeting"):
         response = await admin.post(

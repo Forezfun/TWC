@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlalchemy import or_, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
@@ -87,7 +87,10 @@ async def create_node(payload: NodeCreate, session: Session, request: Request) -
 
 @router.patch("/nodes/{node_id}", response_model=NodeOut)
 async def update_node(
-    node_id: int, payload: NodeUpdate, session: Session, request: Request,
+    node_id: int,
+    payload: NodeUpdate,
+    session: Session,
+    request: Request,
 ) -> ScenarioNode:
     n = await session.get(ScenarioNode, node_id, with_for_update=True)
     if not n:
@@ -498,6 +501,25 @@ async def update_request(
         await session.rollback()
         raise HTTPException(409, "Время этой заявки уже занято") from None
     return r
+
+
+@router.delete(
+    "/requests/{request_id}",
+    dependencies=[Depends(require_manager)],
+    status_code=204,
+    responses={404: {"description": "Заявка не найдена"}},
+)
+async def delete_request(request_id: int, session: Session) -> Response:
+    """Удаляет заявку вместе с историей и связанной просьбой перезвонить."""
+    deleted_id = await session.scalar(
+        delete(ConsultationRequest)
+        .where(ConsultationRequest.id == request_id)
+        .returning(ConsultationRequest.id)
+    )
+    if deleted_id is None:
+        raise HTTPException(404, "Заявка не найдена")
+    await session.commit()
+    return Response(status_code=204)
 
 
 @router.get("/requests/{request_id}/history", response_model=list[RequestEventOut])

@@ -21,6 +21,7 @@ async def test_educator_session_and_keys(admin):
     assert (await admin.get("/api/admin/site-display", headers=session)).status_code == 403
     assert (await admin.get("/api/admin/scenario-roles", headers=session)).status_code == 200
     assert (await admin.get("/api/admin/settings", headers=session)).status_code == 403
+    assert (await admin.delete("/api/admin/requests/1", headers=session)).status_code == 403
     assert (
         await admin.patch(
             f"/api/admin/users/{employee.json()['id']}/role",
@@ -37,6 +38,7 @@ async def test_educator_session_and_keys(admin):
     manager_key = {"X-API-Key": manager.json()["key"]}
     assert (await admin.get("/api/admin/site-display", headers=manager_key)).status_code == 200
     assert (await admin.get("/api/admin/site-display", headers=teacher_key)).status_code == 403
+    assert (await admin.delete("/api/admin/requests/1", headers=teacher_key)).status_code == 403
     assert (
         await admin.delete(
             f"/api/admin/api-keys/{manager.json()['id']}",

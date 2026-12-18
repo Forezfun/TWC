@@ -112,6 +112,10 @@ alembic/           # миграции
 | POST | `/api/admin/me/password` | Сменить свой пароль |
 | GET/POST | `/api/admin/users` | Список / добавить сотрудника |
 | PATCH | `/api/admin/users/{id}/active?active=` | Включить или отключить доступ |
+| PATCH | `/api/admin/users/{id}/archive?archived=` | Архивировать сотрудника или вернуть доступ |
+| PATCH | `/api/admin/users/{id}/role` | Назначить роль `educator` или `admin` |
+| GET/POST | `/api/admin/api-keys` | Список ключей или создание ключа педагога (`?scope=educator`) либо администратора (`?scope=admin`) |
+| DELETE | `/api/admin/api-keys/{id}` | Отозвать ключ |
 
 Первого сотрудника создаёт команда (пароль спросит в терминале):
 
@@ -132,7 +136,11 @@ uv run python -m app.create_admin admin@anokolibri.ru "Имя"
 | GET | `/api/admin/requests` | Общий список заявок, включая обратные звонки (`?status=` для фильтра) |
 | GET | `/api/admin/callback-requests` | Исторический интерфейс чтения подтверждений обратных звонков |
 | PATCH | `/api/admin/requests/{id}` | Изменить заявку. Действие `no_consultation` завершает заявку до назначения встречи и сохраняет причину |
+| DELETE | `/api/admin/requests/{id}` | Удалить заявку, её историю и связанную запись обратного звонка. Успех `204`, отсутствующая заявка `404` |
 | GET | `/api/admin/requests/export.csv` | Выгрузка в CSV |
+
+Удаление заявки доступно с JWT администратора или ключом администратора
+в заголовке `X-API-Key`. Слот консультации сохраняется.
 
 ## Тесты
 

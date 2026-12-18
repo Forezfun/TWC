@@ -887,6 +887,14 @@ export function createMockApi(dataFile) {
     }
     res.json(requestOut(request));
   });
+  app.delete('/api/admin/requests/:id', manager, (req, res) => {
+    const row = find('requests', req.params.id);
+    if (!row) return error(res, 404, 'Заявка не найдена.');
+    store.requests = store.requests.filter((item) => item.id !== row.id);
+    store.callbacks = store.callbacks.filter((item) => item.request_id !== row.id);
+    save();
+    res.sendStatus(204);
+  });
   app.get('/api/admin/requests/:id/history', (req, res) => {
     const request = find('requests', req.params.id);
     return request ? res.json(request.history) : error(res, 404, 'Заявка не найдена.');
