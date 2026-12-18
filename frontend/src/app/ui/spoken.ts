@@ -1,5 +1,7 @@
 import { Component, ElementRef, booleanAttribute, computed, inject, input } from '@angular/core';
+import { Prefs } from '../core/prefs';
 import { Speech } from '../core/speech';
+import localRecordings from './local-voice-recordings.json';
 import buttonRecordings from './system-button-recordings.json';
 import textRecordings from './system-text-recordings.json';
 
@@ -7,6 +9,7 @@ const sentences = new Intl.Segmenter('ru', { granularity: 'sentence' });
 const words = new Intl.Segmenter('ru', { granularity: 'word' });
 const recordingsByLabel = new Map(Object.entries(buttonRecordings));
 const recordingsByText = new Map(Object.entries(textRecordings));
+const localRecordingsByText = new Map(Object.entries(localRecordings));
 
 @Component({
   selector: 'twc-spoken',
@@ -40,12 +43,14 @@ export class Spoken {
   readonly recordingRange = input<{ from: number; to: number } | null>(null);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly speech = inject(Speech);
+  private readonly prefs = inject(Prefs);
   protected readonly audioUrl = computed(() => {
     if (this.recording()) return this.recording();
     const button = this.systemButton() ? recordingsByLabel.get(this.text()) : undefined;
     if (button) return `/kolibri/system-audio/buttons/${button}.mp3?v=2`;
     const text = this.systemText() ? recordingsByText.get(this.text()) : undefined;
-    return text ? `/kolibri/system-audio/${text}.mp3` : null;
+    if (text) return `/kolibri/system-audio/${text}.mp3`;
+    return this.prefs.audioEnabledByDefault() ? localRecordingsByText.get(this.text()) ?? null : null;
   });
   protected readonly parts = computed(() => Array.from(sentences.segment(this.text()), (sentence) => ({
     index: sentence.index,

@@ -27,6 +27,7 @@ export class Prefs {
   readonly audience = signal<string | null>(null);
   private readonly roleSound = signal<Partial<Record<QuietAudience, boolean>>>({});
   private readonly quietAudience = computed(() => quietAudiences.find(role => role === this.audience()));
+  readonly audioEnabledByDefault = computed(() => this.quietAudience() === undefined);
   readonly audioEnabled = computed(() => {
     const role = this.quietAudience();
     return role ? this.roleSound()[role] ?? false : this.sound();
